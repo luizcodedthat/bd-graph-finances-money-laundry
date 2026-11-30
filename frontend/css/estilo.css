@@ -369,3 +369,69 @@ table.fluxo td { font-family: var(--mono); font-size: 12.5px; white-space: nowra
   font-weight: 600;
   cursor: pointer;
 }
+
+/* ------------------------------------------------------------------ celular / telas estreitas */
+@media (max-width: 760px) {
+  /* a página rola: barra, grafo e painel empilhados */
+  .app { height: auto; min-height: 100vh; }
+  .corpo { display: block; }
+
+  .barra { padding: 8px 10px; }
+  .linha-topo { gap: 6px 10px; }
+  h1 { font-size: 17px; }
+  h1 small { display: none; }
+  .saude { font-size: 12px; }
+  .abas {
+    order: 3;
+    flex-basis: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .abas::-webkit-scrollbar { display: none; }
+  .aba { flex: 0 0 auto; padding: 7px 12px; }
+
+  .parametros {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 10px;
+    align-items: end;
+  }
+  .pergunta { grid-column: 1 / -1; margin: 0; font-size: 14px; }
+  .campo input,
+  .campo input.conta,
+  .campo input.largo,
+  .campo input[type="date"] { width: 100%; min-width: 0; }
+  .ir { grid-column: 1 / -1; padding: 10px; font-size: 17px; }
+
+  .area-grafo {
+    height: 64vh;
+    height: 64svh;
+    min-height: 340px;
+    border-bottom: 1px solid var(--borda);
+  }
+  .grafo-vazio { font-size: 16px; padding: 0 24px 28px; text-align: center; place-items: end center; }
+  /* o grafo fica entre os controles (topo) e a legenda (base), sem nada por cima */
+  svg.grafo { height: calc(100% - 136px); margin-top: 96px; }
+
+  .controles { left: 8px; right: 8px; top: 8px; gap: 4px; padding: 4px; flex-wrap: wrap; }
+  .controles button { padding: 6px 9px; font-size: 14px; }
+  .controles .passo { font-size: 13px; padding: 0 4px; margin-left: auto; }
+
+  .legenda { left: 8px; right: 8px; bottom: 8px; gap: 8px; font-size: 12px; flex-wrap: wrap; padding: 4px 8px; }
+  .legenda .cor { width: 17px; height: 17px; font-size: 10px; line-height: 17px; }
+
+  .sobre { top: 54px; left: 8px; right: 8px; width: auto; max-width: none; font-size: 14px; max-height: calc(100% - 110px); overflow-y: auto; }
+  .sobre-botao { top: 54px; right: 8px; font-size: 14px; padding: 5px 10px; }
+
+  .tooltip { max-width: 75vw; font-size: 14px; }
+
+  .lateral { border-left: 0; padding: 4px 12px 24px; overflow: visible; }
+  .codigo { max-height: 240px; font-size: 12px; }
+  .numeros .grande { font-size: 17px; }
+  .numeros .valor { font-size: 21px; }
+  .explain { overflow-x: auto; }
+  .explain table { font-size: 12px; }
+  .grupo .titulo { font-size: 14px; }
+}

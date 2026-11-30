@@ -53,6 +53,9 @@ export function Grafo() {
     resultadoAtual = r;
     const fluxo = r.consulta === "rastrear" || r.consulta === "origem";
     const sentido = r.consulta === "origem" ? -1 : 1;
+    // tela em pé (celular): o fluxo desce de cima para baixo, para caber na largura
+    const vertical = fluxo && window.matchMedia("(max-aspect-ratio: 1/1)").matches;
+    const passoNivel = vertical ? 120 : 150;
 
     // valor movimentado por nó -> tamanho
     const movimentado = new Map();
@@ -65,12 +68,12 @@ export function Grafo() {
 
     nos = r.nos.map((n, i) => {
       const nivel = n.nivel ?? 0;
-      return {
-        ...n,
-        r: raio(movimentado.get(n.id) || 0, maxMov),
-        x: fluxo ? sentido * nivel * 150 : Math.cos(i) * 120,
-        y: (fluxo ? 0 : Math.sin(i) * 120) + ((i * 37) % 200) - 100,
-      };
+      const espalha = ((i * 37) % 200) - 100;
+      let x, y;
+      if (vertical) [x, y] = [espalha, sentido * nivel * passoNivel];
+      else if (fluxo) [x, y] = [sentido * nivel * passoNivel, espalha];
+      else [x, y] = [Math.cos(i) * 120, Math.sin(i) * 120 + espalha];
+      return { ...n, r: raio(movimentado.get(n.id) || 0, maxMov), x, y };
     });
     const porId = new Map(nos.map((n) => [n.id, n]));
 
@@ -104,9 +107,12 @@ export function Grafo() {
         ajustarViewBox(1);
         m.redraw();
       });
-    if (fluxo) {
+    if (vertical) {
+      sim.force("nivel", d3.forceY((d) => sentido * (d.nivel ?? 0) * passoNivel).strength(0.3));
+      sim.force("x", d3.forceX(0).strength(0.05));
+    } else if (fluxo) {
       // dinheiro "andando" da esquerda para a direita (ou ao contrário, na origem)
-      sim.force("nivel", d3.forceX((d) => sentido * (d.nivel ?? 0) * 150).strength(0.25));
+      sim.force("nivel", d3.forceX((d) => sentido * (d.nivel ?? 0) * passoNivel).strength(0.25));
     } else {
       // achados desconexos (vários ciclos, várias pontes) ficam próximos, sem se espalhar
       sim.force("x", d3.forceX(0).strength(0.07)).force("y", d3.forceY(0).strength(0.07));
@@ -232,6 +238,10 @@ export function Grafo() {
           viewBox: `${vb.x} ${vb.y} ${vb.w} ${vb.h}`,
           preserveAspectRatio: "xMidYMid meet",
           class: grande ? "grande" : "",
+          // no celular não há "mouseleave": tocar no fundo fecha o tooltip
+          onclick: (e) => {
+            if (e.target === e.currentTarget) esconderTooltip();
+          },
         },
         [
           m("defs", [
