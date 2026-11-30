@@ -10,6 +10,14 @@ export const CONSULTAS = {
   rastrear: {
     titulo: "Rastrear",
     pergunta: "Para onde foi o dinheiro que saiu desta conta?",
+    sobre: {
+      padrao: "Camadas (layering)",
+      texto:
+        "A lavagem costuma ter três fases: colocação (o dinheiro entra no sistema), " +
+        "ocultação e integração (volta à economia com aparência legal). Na ocultação, o valor " +
+        "passa por várias contas, muitas vezes fatiado, para afastar o dinheiro da origem.",
+      sinal: "uma cadeia de repasses em sequência, com valores parecidos que diminuem pouco a cada salto.",
+    },
     grafo: true,
     campos: [
       { k: "conta", rotulo: "Conta", tipo: "conta", obrigatorio: true },
@@ -23,6 +31,14 @@ export const CONSULTAS = {
   origem: {
     titulo: "Origem",
     pergunta: "De onde veio o dinheiro que chegou a esta conta?",
+    sobre: {
+      padrao: "Rastreio da origem",
+      texto:
+        "É o caminho inverso: parte de uma conta suspeita e volta pelas transferências até " +
+        "a fonte dos recursos. É assim que se liga um beneficiário final ao crime que gerou " +
+        "o dinheiro, ou se acha uma conta \"funil\" que junta dinheiro de muitas fontes.",
+      sinal: "muitas origens diferentes convergindo, em poucos saltos, para a mesma conta.",
+    },
     grafo: true,
     campos: [
       { k: "conta", rotulo: "Conta", tipo: "conta", obrigatorio: true },
@@ -36,6 +52,14 @@ export const CONSULTAS = {
   ciclos: {
     titulo: "Ciclos",
     pergunta: "Há dinheiro que sai de uma conta e volta para ela?",
+    sobre: {
+      padrao: "Ciclo (round-tripping)",
+      texto:
+        "O dinheiro sai de uma conta, passa por intermediários (empresas de fachada, " +
+        "empréstimos ou serviços fictícios) e volta para quem enviou, agora com aparência de " +
+        "receita legítima. A perda em cada salto representa as taxas pagas aos intermediários.",
+      sinal: "um caminho fechado, em ordem cronológica e em pouco tempo, com valores altos.",
+    },
     grafo: true,
     campos: [
       { k: "conta", rotulo: "Conta (opcional)", tipo: "conta" },
@@ -48,6 +72,15 @@ export const CONSULTAS = {
   fracionamento: {
     titulo: "Fracionamento",
     pergunta: "Quem faz muitas transações logo abaixo do limite no mesmo dia?",
+    sobre: {
+      padrao: "Fracionamento (smurfing)",
+      texto:
+        "Operações acima de certos valores precisam ser comunicadas às autoridades (nos EUA, " +
+        "saques e depósitos em espécie acima de US$ 10 mil; aqui usamos R$ 10 mil como " +
+        "exemplo). Para fugir da comunicação, o valor é dividido em muitas operações " +
+        "menores, às vezes feitas por várias pessoas (os \"smurfs\").",
+      sinal: "muitas transações de uma mesma conta, no mesmo dia, todas logo abaixo do limite.",
+    },
     campos: [
       { k: "limite", rotulo: "Limite (R$)", tipo: "reais" },
       { k: "margem_pct", rotulo: "Margem (%)", tipo: "num", min: 1, max: 99 },
@@ -59,6 +92,14 @@ export const CONSULTAS = {
   pontes: {
     titulo: "Pontes",
     pergunta: "Quem recebe muito e repassa quase tudo em seguida?",
+    sobre: {
+      padrao: "Conta de passagem (mula / laranja)",
+      texto:
+        "Contas em nome de terceiros, que só servem para o dinheiro passar: recebem de várias " +
+        "origens e repassam quase tudo para vários destinos em poucas horas, sem guardar saldo. " +
+        "Assim, a ligação direta entre quem paga e quem recebe se quebra.",
+      sinal: "saída ≈ entrada (razão perto de 1) numa janela curta, com várias contrapartes.",
+    },
     campos: [
       { k: "janela_horas", rotulo: "Janela (h)", tipo: "int", min: 1, max: 168 },
       { k: "valor_min_total", rotulo: "Entrada mín. (R$)", tipo: "reais" },
@@ -89,6 +130,7 @@ export const estado = {
   erroExplain: null,
   sugestoes: [], // autocompletar de contas
   tooltip: null, // {x, y, linhas: []}
+  sobreAberto: true, // cartão "Sobre o padrão" sobre o grafo
 };
 
 // Converte o formulário (reais, datas do <input type=date>) para os parâmetros da API.
@@ -119,6 +161,7 @@ export const acoes = {
   },
 
   trocarConsulta(nome) {
+    if (nome !== estado.consulta) estado.sobreAberto = true;
     estado.consulta = nome;
     m.redraw();
   },
@@ -154,6 +197,7 @@ export const acoes = {
     try {
       const r = await api.consultar(nome, paramsDaApi(nome));
       estado.resultado = r;
+      estado.sobreAberto = false; // recolhe o texto para o grafo ficar livre (botão ⓘ reabre)
       estado.grupoSel = r.grupos.length ? r.grupos[0].id : null;
       animacao.preparar(true);
     } catch (e) {

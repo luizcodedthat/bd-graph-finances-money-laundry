@@ -1,6 +1,6 @@
 // Monta a aplicação. O estado global e as ações ficam em estado.js.
 
-import { estado, acoes, vistaAtual } from "./estado.js";
+import { CONSULTAS, estado, acoes, vistaAtual } from "./estado.js";
 import { animacao } from "./animacao.js";
 import { Barra } from "./componentes/Barra.js";
 import { Grafo, CORES_NIVEL } from "./componentes/Grafo.js";
@@ -44,6 +44,27 @@ const Legenda = {
   },
 };
 
+// Texto curto sobre a estratégia de lavagem que a consulta atual procura.
+const Sobre = {
+  view() {
+    const s = CONSULTAS[estado.consulta].sobre;
+    if (!s) return null;
+    const alternar = () => (estado.sobreAberto = !estado.sobreAberto);
+    if (!estado.sobreAberto) {
+      return m("button.sobre-botao", { onclick: alternar, title: "sobre o padrão" }, `ⓘ ${s.padrao}`);
+    }
+    return m("aside.sobre", [
+      m(".sobre-topo", [
+        m("span.rotulo", "Estratégia"),
+        m("button.fechar", { onclick: alternar, title: "recolher", "aria-label": "recolher" }, "×"),
+      ]),
+      m("h3", s.padrao),
+      m("p", s.texto),
+      m("p.sinal", [m("strong", "Sinal procurado: "), s.sinal]),
+    ]);
+  },
+};
+
 const Tooltip = {
   view() {
     const t = estado.tooltip;
@@ -66,6 +87,7 @@ const App = {
           m(Grafo),
           m(Controles),
           m(Legenda),
+          m(Sobre),
           m(Tooltip),
           estado.carregando ? m(".carregando", m(".spinner"), "consultando o MongoDB…") : null,
         ]),
