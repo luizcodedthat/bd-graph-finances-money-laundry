@@ -1,0 +1,228 @@
+// Estado global (um objeto simples) e as ações que o alteram. Após cada mudança: m.redraw().
+
+import { api } from "./api.js";
+import { animacao } from "./animacao.js";
+
+const m = window.m;
+
+// Definição das consultas e dos campos da barra. Valores "reais" viram centavos na API.
+export const CONSULTAS = {
+  rastrear: {
+    titulo: "Rastrear",
+    pergunta: "Para onde foi o dinheiro que saiu desta conta?",
+    grafo: true,
+    campos: [
+      { k: "conta", rotulo: "Conta", tipo: "conta", obrigatorio: true },
+      { k: "saltos", rotulo: "Saltos", tipo: "int", min: 1, max: 6 },
+      { k: "valor_min", rotulo: "Valor mín. (R$)", tipo: "reais" },
+      { k: "data_ini", rotulo: "De", tipo: "data" },
+      { k: "data_fim", rotulo: "Até", tipo: "data" },
+    ],
+    padrao: { conta: "", saltos: 3, valor_min: 0, data_ini: "", data_fim: "" },
+  },
+  origem: {
+    titulo: "Origem",
+    pergunta: "De onde veio o dinheiro que chegou a esta conta?",
+    grafo: true,
+    campos: [
+      { k: "conta", rotulo: "Conta", tipo: "conta", obrigatorio: true },
+      { k: "saltos", rotulo: "Saltos", tipo: "int", min: 1, max: 6 },
+      { k: "valor_min", rotulo: "Valor mín. (R$)", tipo: "reais" },
+      { k: "data_ini", rotulo: "De", tipo: "data" },
+      { k: "data_fim", rotulo: "Até", tipo: "data" },
+    ],
+    padrao: { conta: "", saltos: 3, valor_min: 0, data_ini: "", data_fim: "" },
+  },
+  ciclos: {
+    titulo: "Ciclos",
+    pergunta: "Há dinheiro que sai de uma conta e volta para ela?",
+    grafo: true,
+    campos: [
+      { k: "conta", rotulo: "Conta (opcional)", tipo: "conta" },
+      { k: "max_saltos", rotulo: "Máx. saltos", tipo: "int", min: 2, max: 6 },
+      { k: "valor_min", rotulo: "Valor mín. (R$)", tipo: "reais" },
+      { k: "janela_horas", rotulo: "Janela (h)", tipo: "int", min: 1, max: 2160 },
+    ],
+    padrao: { conta: "", max_saltos: 5, valor_min: 50000, janela_horas: 72 },
+  },
+  fracionamento: {
+    titulo: "Fracionamento",
+    pergunta: "Quem faz muitas transações logo abaixo do limite no mesmo dia?",
+    campos: [
+      { k: "limite", rotulo: "Limite (R$)", tipo: "reais" },
+      { k: "margem_pct", rotulo: "Margem (%)", tipo: "num", min: 1, max: 99 },
+      { k: "min_tx", rotulo: "Mín. transações", tipo: "int", min: 2 },
+      { k: "total_min", rotulo: "Total mín. (R$)", tipo: "reais" },
+    ],
+    padrao: { limite: 10000, margem_pct: 15, min_tx: 8, total_min: 50000 },
+  },
+  pontes: {
+    titulo: "Pontes",
+    pergunta: "Quem recebe muito e repassa quase tudo em seguida?",
+    campos: [
+      { k: "janela_horas", rotulo: "Janela (h)", tipo: "int", min: 1, max: 168 },
+      { k: "valor_min_total", rotulo: "Entrada mín. (R$)", tipo: "reais" },
+      { k: "razao_min", rotulo: "Razão mín.", tipo: "num", passo: 0.01 },
+      { k: "razao_max", rotulo: "Razão máx.", tipo: "num", passo: 0.01 },
+      { k: "min_contrapartes", rotulo: "Mín. contrapartes", tipo: "int", min: 1 },
+    ],
+    padrao: {
+      janela_horas: 24,
+      valor_min_total: 100000,
+      razao_min: 0.85,
+      razao_max: 1.05,
+      min_contrapartes: 3,
+    },
+  },
+};
+
+export const estado = {
+  saude: null,
+  consulta: "rastrear",
+  params: Object.fromEntries(Object.entries(CONSULTAS).map(([k, c]) => [k, { ...c.padrao }])),
+  carregando: false,
+  erro: null,
+  resultado: null, // resposta da API
+  grupoSel: null, // id do grupo destacado (ciclos/fracionamento/pontes)
+  explain: null,
+  carregandoExplain: false,
+  erroExplain: null,
+  sugestoes: [], // autocompletar de contas
+  tooltip: null, // {x, y, linhas: []}
+};
+
+// Converte o formulário (reais, datas do <input type=date>) para os parâmetros da API.
+function paramsDaApi(nome) {
+  const def = CONSULTAS[nome];
+  const p = estado.params[nome];
+  const saida = {};
+  for (const c of def.campos) {
+    let v = p[c.k];
+    if (v === "" || v === null || v === undefined) continue;
+    if (c.tipo === "reais") v = Math.round(Number(v) * 100);
+    else if (c.tipo === "data") v = c.k === "data_fim" ? `${v}T23:59:59Z` : `${v}T00:00:00Z`;
+    else if (c.tipo === "conta") v = String(v).trim().toUpperCase();
+    if (c.tipo === "conta" && !v) continue;
+    saida[c.k] = v;
+  }
+  return saida;
+}
+
+export const acoes = {
+  async iniciar() {
+    try {
+      estado.saude = await api.saude();
+    } catch (e) {
+      estado.saude = { ok: false, erro: e.message };
+    }
+    m.redraw();
+  },
+
+  trocarConsulta(nome) {
+    estado.consulta = nome;
+    m.redraw();
+  },
+
+  alterarParam(k, v) {
+    estado.params[estado.consulta][k] = v;
+  },
+
+  async buscarContas(q) {
+    try {
+      estado.sugestoes = await api.contas(q);
+    } catch (e) {
+      estado.sugestoes = [];
+    }
+    m.redraw();
+  },
+
+  async executar(nome = estado.consulta) {
+    const def = CONSULTAS[nome];
+    const faltando = def.campos.find((c) => c.obrigatorio && !String(estado.params[nome][c.k]).trim());
+    if (faltando) {
+      estado.erro = `Informe: ${faltando.rotulo}`;
+      m.redraw();
+      return;
+    }
+    estado.consulta = nome;
+    estado.carregando = true;
+    estado.erro = null;
+    estado.explain = null;
+    estado.erroExplain = null;
+    animacao.parar();
+    m.redraw();
+    try {
+      const r = await api.consultar(nome, paramsDaApi(nome));
+      estado.resultado = r;
+      estado.grupoSel = r.grupos.length ? r.grupos[0].id : null;
+      animacao.preparar(true);
+    } catch (e) {
+      estado.erro = e.message;
+    } finally {
+      estado.carregando = false;
+      m.redraw();
+    }
+  },
+
+  // Duplo clique num nó: rastreia a partir dele.
+  rastrearDe(conta) {
+    estado.params.rastrear.conta = conta;
+    acoes.executar("rastrear");
+  },
+
+  selecionarGrupo(id) {
+    estado.grupoSel = id;
+    animacao.preparar(true);
+    m.redraw();
+  },
+
+  async explicar() {
+    if (!estado.resultado) return;
+    const nome = estado.resultado.consulta;
+    estado.carregandoExplain = true;
+    estado.erroExplain = null;
+    m.redraw();
+    try {
+      estado.explain = await api.explain(nome, paramsDaApi(nome));
+    } catch (e) {
+      estado.erroExplain = e.message;
+    } finally {
+      estado.carregandoExplain = false;
+      m.redraw();
+    }
+  },
+
+  fecharExplain() {
+    estado.explain = null;
+    m.redraw();
+  },
+};
+
+// O que o grafo mostra agora: todos os nós/arestas do resultado, com o grupo selecionado
+// em destaque e o nível de animação de cada elemento (do grupo, quando há um).
+let _cache = { r: null, g: null, vista: null };
+export function vistaAtual() {
+  const r = estado.resultado;
+  if (!r) return null;
+  if (_cache.r === r && _cache.g === estado.grupoSel) return _cache.vista;
+
+  const grupo = r.grupos.find((g) => g.id === estado.grupoSel) || null;
+  const fonteNos = grupo ? grupo.nos : r.nos;
+  const fonteArestas = grupo ? grupo.arestas : r.arestas;
+  const nivelNo = new Map(fonteNos.map((n) => [n.id, n.nivel ?? 0]));
+  const nivelAresta = new Map(fonteArestas.map((a) => [a.id, a.nivel ?? 0]));
+  let max = 0;
+  for (const v of nivelAresta.values()) max = Math.max(max, v);
+
+  const inicio = grupo ? grupo.conta : r.parametros && r.parametros.conta;
+  const vista = {
+    grupo,
+    inicio,
+    nivelNo, // só elementos do grupo (ou tudo, se não há grupo) participam da animação
+    nivelAresta,
+    max: fonteArestas.length ? max : -1,
+    alerta: ["ciclos", "fracionamento", "pontes"].includes(r.consulta),
+  };
+  _cache = { r, g: estado.grupoSel, vista };
+  return vista;
+}
