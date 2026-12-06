@@ -55,17 +55,25 @@ def _ranking_contas(top: int) -> list[dict]:
 
 
 def _por_lado_da_conta(lado: str, campo: str) -> list[dict]:
-    """$lookup da conta de `lado` (origem/destino) e $group por `campo` dela (tipo/pais)."""
+    """Agrupa por conta de `lado` (origem/destino) ANTES do $lookup (um por conta, não por
+    transação) e reagrupa pelo `campo` da conta (tipo/pais), somando os parciais."""
     return [
+        {"$group": {"_id": f"${lado}", **_TOTAIS}},
         {
             "$lookup": {
                 "from": db.CONTAS,
-                "localField": lado,
+                "localField": "_id",
                 "foreignField": "_id",
                 "as": "c",
             }
         },
-        {"$group": {"_id": {"$first": f"$c.{campo}"}, **_TOTAIS}},
+        {
+            "$group": {
+                "_id": {"$first": f"$c.{campo}"},
+                "qtd": {"$sum": "$qtd"},
+                "total_centavos": {"$sum": "$total_centavos"},
+            }
+        },
         {"$sort": {"total_centavos": -1, "_id": 1}},
         {"$project": {"_id": 0, campo: "$_id", "qtd": 1, "total_centavos": 1}},
     ]

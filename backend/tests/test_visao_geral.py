@@ -39,13 +39,15 @@ def test_explain_visao_geral(banco, cliente):
     r = cliente.get("/api/explain?consulta=visao_geral")
     assert r.status_code == 200
     assert r.json()["consulta"] == "visao_geral"
+    assert "$facet" in [e["estagio"] for e in r.json()["estagios"]]
 
 
 def test_busca_por_texto(banco, cliente):
-    r = cliente.get("/api/contas?q=Titular&modo=texto")
+    r = cliente.get("/api/contas?q=Titular&modo=texto&limite=50")
     assert r.status_code == 200
     contas = r.json()
-    assert len(contas) == 10
+    assert sorted(c["id"] for c in contas) == list("ABCDEFGHIJ")
+    assert cliente.get("/api/contas?q=inexistentexyz&modo=texto").json() == []
     assert all("score" not in c for c in contas)
     assert cliente.get("/api/contas?q=&modo=texto").status_code == 200
 
