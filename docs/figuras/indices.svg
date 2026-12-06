@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 275" width="960" height="275" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Efeito dos índices no número de documentos examinados">
+<title>Efeito dos índices no número de documentos examinados</title>
+<defs>
+  <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker>
+  <marker id="seta-cinza" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker>
+  <marker id="seta-azul" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+  <marker id="seta-verde" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker>
+  <marker id="seta-vermelha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="959" height="274" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+<text x="30" y="30" font-size="15" fill="#1f2937" font-weight="700" text-anchor="start">Documentos examinados por consulta (explain, executionStats)</text>
+<text x="30" y="50" font-size="12" fill="#6b7280" font-weight="400" text-anchor="start">Menos é melhor. Cada painel tem a própria escala.</text>
+<text x="30" y="90" font-size="13.5" fill="#1f2937" font-weight="700" text-anchor="start">Uma busca de salto do $graphLookup</text>
+<text x="30" y="108" font-size="11.5" fill="#6b7280" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">find({origem: "C-0096"}) em 4.141 transações</text>
+<text x="30" y="142" font-size="12" fill="#1f2937" font-weight="400" text-anchor="start">sem índice (COLLSCAN)</text>
+<path d="M30,150 h336.0 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-336.0 z" fill="#9ca3af"/>
+<text x="378.0" y="166" font-size="13" fill="#1f2937" font-weight="700" text-anchor="start">4.141</text>
+<text x="30" y="200" font-size="12" fill="#1f2937" font-weight="400" text-anchor="start">índice origem_1_data_1</text>
+<path d="M30,208 h-1.0 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h1.0 z" fill="#2563eb"/>
+<text x="41" y="224" font-size="13" fill="#1f2937" font-weight="700" text-anchor="start">4</text>
+<text x="500" y="90" font-size="13.5" fill="#1f2937" font-weight="700" text-anchor="start">Busca "silva" no titular</text>
+<text x="500" y="108" font-size="11.5" fill="#6b7280" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">500 contas</text>
+<text x="500" y="142" font-size="12" fill="#1f2937" font-weight="400" text-anchor="start">$regex (COLLSCAN)</text>
+<path d="M500,150 h336.0 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-336.0 z" fill="#9ca3af"/>
+<text x="848.0" y="166" font-size="13" fill="#1f2937" font-weight="700" text-anchor="start">500</text>
+<text x="500" y="200" font-size="12" fill="#1f2937" font-weight="400" text-anchor="start">$text (índice titular_text)</text>
+<path d="M500,208 h17.1 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-17.1 z" fill="#2563eb"/>
+<text x="529.08" y="224" font-size="13" fill="#1f2937" font-weight="700" text-anchor="start">31</text>
+</svg>
