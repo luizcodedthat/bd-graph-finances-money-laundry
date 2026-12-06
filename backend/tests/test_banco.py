@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 import pytest
 from bson import ObjectId
-from pymongo.errors import WriteError
+from pymongo.errors import NotPrimaryError, WriteError
 
 from app import db
 
@@ -69,7 +69,83 @@ def test_indices_novos(banco):
     assert "status_1_criado_em_-1" in banco[db.CASOS].index_information()
 
 
-def test_suporta_transacoes(banco):
-    assert db.suporta_transacoes(banco), (
-        "Suba o Mongo com `docker compose up -d`, que roda em replica set."
-    )
+# Respostas reais do comando `hello` (MongoDB 7), reduzidas aos campos que importam.
+HELLO_STANDALONE = {"isWritablePrimary": True, "maxWireVersion": 21}
+HELLO_RS = {"isWritablePrimary": True, "setName": "rs0", "hosts": ["localhost:27017"]}
+HELLO_RS_NAO_INICIADO = {
+    "isWritablePrimary": False,
+    "secondary": False,
+    "isreplicaset": True,
+    "info": "Does not have a valid replica set config",
+}
+HELLO_MONGOS = {"isWritablePrimary": True, "msg": "isdbgrid"}
+
+
+@pytest.mark.parametrize(
+    ("hello", "modo"),
+    [
+        (HELLO_STANDALONE, db.STANDALONE),
+        (HELLO_RS, db.REPLICA_SET),
+        (HELLO_RS_NAO_INICIADO, db.REPLICA_SET_NAO_INICIADO),
+        (HELLO_MONGOS, db.SHARDED),
+    ],
+)
+def test_modo_do_hello(hello, modo):
+    assert db.modo_do_hello(hello) == modo
+
+
+def test_modo_do_servidor_e_coerente_com_transacoes(banco):
+    """Vale para os dois jeitos de rodar: mongod local (standalone ou replica set) e Docker."""
+    modo = db.modo_servidor(banco)
+    assert modo in {db.STANDALONE, db.REPLICA_SET, db.SHARDED}
+    assert db.suporta_transacoes(banco) is (modo in db.MODOS_COM_TRANSACAO)
+
+
+@pytest.mark.parametrize(
+    ("opcoes", "nome"),
+    [
+        ({"parsed": {"replication": {"replSet": "rs0"}}}, "rs0"),  # --replSet na linha de comando
+        ({"parsed": {"replication": {"replSetName": "local"}}}, "local"),  # mongod.cfg
+        ({"parsed": {"net": {"port": 27017}}}, None),
+    ],
+)
+def test_nome_do_replica_set(opcoes, nome):
+    assert db.nome_do_replica_set(opcoes) == nome
+
+
+@pytest.mark.parametrize(
+    ("opcoes", "porta"),
+    [({"parsed": {"net": {"port": 27018}}}, 27018), ({"parsed": {"net": {"bindIp": "*"}}}, 27017)],
+)
+def test_porta_do_servidor(opcoes, porta):
+    assert db.porta_do_servidor(opcoes) == porta
+
+
+def test_iniciar_replica_set_nao_mexe_em_servidor_pronto(banco):
+    antes = db.modo_servidor(banco)
+    assert db.iniciar_replica_set(banco.client) == antes
+    assert db.modo_servidor(banco) == antes
+
+
+def test_saude_informa_o_modo(banco, cliente):
+    corpo = cliente.get("/api/saude").json()
+    assert corpo["ok"] is True
+    assert corpo["modo"] == db.modo_servidor(banco)
+    assert corpo["transacoes_atomicas"] is db.suporta_transacoes(banco)
+
+
+def test_saude_com_replica_set_nao_iniciado(cliente, monkeypatch):
+    monkeypatch.setattr(db, "modo_servidor", lambda _b=None: db.REPLICA_SET_NAO_INICIADO)
+    corpo = cliente.get("/api/saude").json()
+    assert corpo["ok"] is False and corpo["modo"] == db.REPLICA_SET_NAO_INICIADO
+    assert "iniciar_replica_set.py" in corpo["erro"]
+
+
+def test_escrita_recusada_por_replica_set_nao_iniciado_vira_503(cliente, monkeypatch):
+    def recusa(*_a, **_k):
+        raise NotPrimaryError("not primary")
+
+    monkeypatch.setattr(db, "banco", recusa)
+    r = cliente.get("/api/contas", params={"q": "A"})
+    assert r.status_code == 503
+    assert "iniciar_replica_set.py" in r.json()["detail"]

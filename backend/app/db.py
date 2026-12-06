@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import os
+import time
 from functools import lru_cache
 
 from pymongo import ASCENDING, DESCENDING, TEXT, MongoClient
 from pymongo.database import Database
 
+# Padrão: MongoDB instalado na máquina, na porta 27017. O mesmo endereço serve para o
+# container do docker-compose. directConnection=true fala direto com esse nó, mesmo quando
+# ele faz parte de um replica set (sem seguir o endereço que o replica set anuncia).
 MONGO_URI = os.environ.get("MONGO_URI", "mongodb://localhost:27017/?directConnection=true")
 MONGO_DB = os.environ.get("MONGO_DB", "lavagem")
 
@@ -156,8 +160,72 @@ def preparar_banco(db: Database | None = None) -> None:
     criar_indices(db)
 
 
+# Modos do servidor. O padrão do projeto é o MongoDB instalado na máquina, que sobe
+# como STANDALONE (sem transações) até o replica set ser habilitado no mongod.cfg e iniciado.
+REPLICA_SET = "replica_set"
+REPLICA_SET_NAO_INICIADO = "replica_set_nao_iniciado"
+STANDALONE = "standalone"
+SHARDED = "sharded"
+
+MODOS_COM_TRANSACAO = {REPLICA_SET, SHARDED}
+
+
+def modo_do_hello(info: dict) -> str:
+    """Classifica o servidor pela resposta do comando `hello`."""
+    if info.get("msg") == "isdbgrid":
+        return SHARDED
+    if info.get("setName"):
+        return REPLICA_SET
+    if info.get("isreplicaset"):
+        # mongod iniciado com replSetName, mas rs.initiate() nunca rodou: recusa escritas.
+        return REPLICA_SET_NAO_INICIADO
+    return STANDALONE
+
+
+def modo_servidor(db: Database | None = None) -> str:
+    db = db if db is not None else banco()
+    return modo_do_hello(db.client.admin.command("hello"))
+
+
 def suporta_transacoes(db: Database | None = None) -> bool:
     """Transações multi-documento exigem replica set (ou cluster sharded)."""
-    db = db if db is not None else banco()
-    info = db.client.admin.command("hello")
-    return "setName" in info or info.get("msg") == "isdbgrid"
+    return modo_servidor(db) in MODOS_COM_TRANSACAO
+
+
+def nome_do_replica_set(opcoes_linha_de_comando: dict) -> str | None:
+    """Nome do replica set configurado (mongod.cfg ou --replSet), a partir de getCmdLineOpts."""
+    replicacao = opcoes_linha_de_comando.get("parsed", {}).get("replication", {})
+    return replicacao.get("replSetName") or replicacao.get("replSet")
+
+
+def porta_do_servidor(opcoes_linha_de_comando: dict) -> int:
+    """Porta em que o mongod escuta (net.port do mongod.cfg ou --port); 27017 se omitida."""
+    return int(opcoes_linha_de_comando.get("parsed", {}).get("net", {}).get("port", 27017))
+
+
+def iniciar_replica_set(c: MongoClient | None = None, espera_s: float = 20.0) -> str:
+    """Roda o equivalente a rs.initiate() com um único membro e espera virar primário.
+
+    Só age no modo REPLICA_SET_NAO_INICIADO; nos outros modos devolve o modo sem mudar nada.
+    O membro é anunciado como localhost:<porta em que o mongod escuta>, igual ao que o
+    docker-compose faz. A porta vem do próprio servidor, não do cliente: com Docker, a porta
+    publicada no computador pode ser outra.
+    """
+    c = c if c is not None else cliente()
+    modo = modo_do_hello(c.admin.command("hello"))
+    if modo != REPLICA_SET_NAO_INICIADO:
+        return modo
+    opcoes = c.admin.command("getCmdLineOpts")
+    nome = nome_do_replica_set(opcoes) or "rs0"
+    porta = porta_do_servidor(opcoes)
+    c.admin.command(
+        "replSetInitiate", {"_id": nome, "members": [{"_id": 0, "host": f"localhost:{porta}"}]}
+    )
+    limite = time.monotonic() + espera_s
+    while time.monotonic() < limite:
+        if c.admin.command("hello").get("isWritablePrimary"):
+            return REPLICA_SET
+        time.sleep(0.5)
+    raise TimeoutError(
+        f"o replica set {nome} foi iniciado, mas não virou primário em {espera_s:.0f} s"
+    )

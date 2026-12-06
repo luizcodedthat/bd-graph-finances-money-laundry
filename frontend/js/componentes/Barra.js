@@ -144,11 +144,22 @@ const Saude = {
   view() {
     const s = estado.saude;
     if (!s) return m(".saude", [m("i.ponto"), "Conectando ao MongoDB…"]);
-    if (!s.ok) return m(".saude.ruim", { title: s.erro }, [m("i.ponto"), "API ou MongoDB fora do ar"]);
-    return m(".saude.ok", { title: `banco ${s.banco}` }, [
+    if (!s.ok) {
+      const texto = s.modo === "replica_set_nao_iniciado" ? "Replica set não iniciado" : "API ou MongoDB fora do ar";
+      return m(".saude.ruim", { title: s.erro }, [m("i.ponto"), texto]);
+    }
+    const semTransacao = s.transacoes_atomicas === false;
+    return m(".saude.ok", { title: `banco ${s.banco} · ${s.modo === "standalone" ? "sem replica set" : "replica set"}` }, [
       m("i.ponto"),
       m("span", [m("b", s.contas.toLocaleString("pt-BR")), " contas"]),
       m("span", [m("b", s.transacoes.toLocaleString("pt-BR")), " transações"]),
+      semTransacao
+        ? m(
+            "span.saude-aviso",
+            { title: "MongoDB sem replica set: transferência e estorno não são atômicos. Veja o README." },
+            "sem transações",
+          )
+        : null,
     ]);
   },
 };

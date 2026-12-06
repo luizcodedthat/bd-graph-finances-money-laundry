@@ -18,7 +18,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
-from pymongo.errors import PyMongoError, ServerSelectionTimeoutError
+from pymongo.errors import NotPrimaryError, PyMongoError, ServerSelectionTimeoutError
 
 from app import db
 from app.consultas import ciclos, fracionamento, origem, pontes, rastrear, visao_geral
@@ -30,6 +30,15 @@ from app.serializacao import para_json
 
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 VALOR_MIN_VARREDURA = 100_000  # R$ 1.000: abaixo disso a varredura de ciclos fica lenta
+
+MSG_SEM_BANCO = (
+    "MongoDB indisponível em localhost:27017. Inicie o serviço do MongoDB instalado na máquina "
+    "(ou, na alternativa com Docker, rode `docker compose up -d`)."
+)
+MSG_RS_NAO_INICIADO = (
+    "O MongoDB está configurado com replica set, mas ele ainda não foi iniciado, e por isso "
+    "recusa escritas. Rode `uv run python backend/scripts/iniciar_replica_set.py` uma vez."
+)
 
 
 @asynccontextmanager
@@ -50,8 +59,13 @@ app = FastAPI(
 def _sem_banco(_: Request, exc: ServerSelectionTimeoutError) -> JSONResponse:
     return JSONResponse(
         status_code=503,
-        content={"detail": "MongoDB indisponível. Rode `docker compose up -d`."},
+        content={"detail": MSG_SEM_BANCO},
     )
+
+
+@app.exception_handler(NotPrimaryError)
+def _rs_nao_iniciado(_: Request, exc: NotPrimaryError) -> JSONResponse:
+    return JSONResponse(status_code=503, content={"detail": MSG_RS_NAO_INICIADO})
 
 
 @app.exception_handler(PyMongoError)
@@ -193,9 +207,14 @@ def _exigir_conta(conta: str | None) -> None:
 @app.get("/api/saude")
 def saude() -> dict:
     b = db.banco()
+    modo = db.modo_servidor(b)
+    if modo == db.REPLICA_SET_NAO_INICIADO:
+        return {"ok": False, "banco": b.name, "modo": modo, "erro": MSG_RS_NAO_INICIADO}
     return {
         "ok": True,
         "banco": b.name,
+        "modo": modo,
+        "transacoes_atomicas": modo in db.MODOS_COM_TRANSACAO,
         "contas": b[db.CONTAS].count_documents({}),
         "transacoes": b[db.TRANSACOES].count_documents({}),
     }
