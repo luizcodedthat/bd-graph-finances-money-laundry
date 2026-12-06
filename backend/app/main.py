@@ -22,6 +22,7 @@ from pymongo.errors import PyMongoError, ServerSelectionTimeoutError
 
 from app import db
 from app.consultas import ciclos, fracionamento, origem, pontes, rastrear
+from app.crud import casos as crud_casos
 from app.crud import contas as crud_contas
 from app.crud import transacoes as crud_transacoes
 from app.explain import explicar
@@ -249,6 +250,7 @@ def api_explain(
 
 app.include_router(crud_contas.router)
 app.include_router(crud_transacoes.router)
+app.include_router(crud_casos.router)
 
 if FRONTEND.is_dir():
     app.mount("/", StaticFiles(directory=FRONTEND, html=True), name="frontend")
