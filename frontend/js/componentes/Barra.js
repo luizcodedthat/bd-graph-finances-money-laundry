@@ -1,6 +1,6 @@
 // Botões das consultas + parâmetros da consulta escolhida.
 
-import { CONSULTAS, estado, acoes } from "../estado.js";
+import { CONSULTAS, PAGINAS, estado, acoes } from "../estado.js";
 
 const m = window.m;
 
@@ -50,25 +50,33 @@ export const Barra = {
   view() {
     const def = CONSULTAS[estado.consulta];
     const valores = estado.params[estado.consulta];
+    const emPagina = estado.pagina !== null;
     return m("header.barra", [
       m(".linha-topo", [
         m("h1", ["Lavagem ", m("span.em", "em grafos"), m("small", " · MongoDB $graphLookup")]),
-        m(
-          "nav.abas",
+        m("nav.abas", [
           Object.entries(CONSULTAS).map(([nome, c]) =>
             m(
               "button.aba",
               {
-                class: nome === estado.consulta ? "ativa" : "",
+                class: !emPagina && nome === estado.consulta ? "ativa" : "",
                 onclick: () => acoes.trocarConsulta(nome),
               },
               c.titulo,
             ),
           ),
-        ),
+          m("span.separador", { "aria-hidden": "true" }),
+          Object.entries(PAGINAS).map(([nome, p]) =>
+            m(
+              "button.aba",
+              { class: estado.pagina === nome ? "ativa" : "", onclick: () => acoes.abrirPagina(nome) },
+              p.titulo,
+            ),
+          ),
+        ]),
         m(Saude),
       ]),
-      m(
+      emPagina ? null : m(
         "form.parametros",
         {
           onsubmit: (e) => {
@@ -90,7 +98,7 @@ export const Barra = {
           ),
         ],
       ),
-      estado.erro ? m(".erro", { role: "alert" }, estado.erro) : null,
+      !emPagina && estado.erro ? m(".erro", { role: "alert" }, estado.erro) : null,
     ]);
   },
 };

@@ -47,5 +47,6 @@ export const api = {
   saude: () => get("/api/saude"),
   contas: (q, limite = 12) => get("/api/contas", { q, limite }),
   consultar: (nome, params) => get(`/api/${nome}`, params),
+  visaoGeral: (top = 10) => get("/api/visao-geral", { top }),
   explain: (nome, params) => get("/api/explain", { consulta: nome, ...params }),
 };

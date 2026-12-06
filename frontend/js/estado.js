@@ -117,9 +117,16 @@ export const CONSULTAS = {
   },
 };
 
+// Páginas além das consultas de grafo. Para criar uma: entrada aqui, componente em
+// js/paginas/ e a ligação nome -> componente em app.js (mapa PAGINA_COMPONENTE).
+export const PAGINAS = {
+  visao_geral: { titulo: "Visão geral", pergunta: "Como o dinheiro circula na base?" },
+};
+
 export const estado = {
   saude: null,
   consulta: "rastrear",
+  pagina: null, // nome em PAGINAS quando uma página está aberta; null quando a tela é uma consulta
   params: Object.fromEntries(Object.entries(CONSULTAS).map(([k, c]) => [k, { ...c.padrao }])),
   carregando: false,
   erro: null,
@@ -160,8 +167,14 @@ export const acoes = {
     m.redraw();
   },
 
+  abrirPagina(nome) {
+    estado.pagina = nome;
+    m.redraw();
+  },
+
   trocarConsulta(nome) {
     if (nome !== estado.consulta) estado.sobreAberto = true;
+    estado.pagina = null;
     estado.consulta = nome;
     m.redraw();
   },
@@ -187,6 +200,7 @@ export const acoes = {
       m.redraw();
       return;
     }
+    estado.pagina = null;
     estado.consulta = nome;
     estado.carregando = true;
     estado.erro = null;
@@ -210,6 +224,7 @@ export const acoes = {
 
   // Duplo clique num nó: rastreia a partir dele.
   rastrearDe(conta) {
+    estado.pagina = null;
     estado.params.rastrear.conta = conta;
     acoes.executar("rastrear");
   },

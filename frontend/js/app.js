@@ -6,8 +6,14 @@ import { Barra } from "./componentes/Barra.js";
 import { Grafo, CORES_NIVEL } from "./componentes/Grafo.js";
 import { PainelPipeline } from "./componentes/PainelPipeline.js";
 import { Detalhes } from "./componentes/Detalhes.js";
+import { VisaoGeral } from "./paginas/VisaoGeral.js";
 
 const m = window.m;
+
+// Página aberta (estado.pagina) -> componente. Páginas novas acrescentam uma linha aqui.
+const PAGINA_COMPONENTE = {
+  visao_geral: VisaoGeral,
+};
 
 const Controles = {
   view() {
@@ -82,17 +88,19 @@ const App = {
   view() {
     return m(".app", [
       m(Barra),
-      m("main.corpo", [
-        m("section.area-grafo", { onmouseleave: () => (estado.tooltip = null) }, [
-          m(Grafo),
-          m(Controles),
-          m(Legenda),
-          m(Sobre),
-          m(Tooltip),
-          estado.carregando ? m(".carregando", m(".spinner"), "consultando o MongoDB…") : null,
-        ]),
-        m("aside.lateral", [m(PainelPipeline), m(Detalhes)]),
-      ]),
+      estado.pagina
+        ? m("main.corpo.corpo-pagina", m(PAGINA_COMPONENTE[estado.pagina]))
+        : m("main.corpo", [
+            m("section.area-grafo", { onmouseleave: () => (estado.tooltip = null) }, [
+              m(Grafo),
+              m(Controles),
+              m(Legenda),
+              m(Sobre),
+              m(Tooltip),
+              estado.carregando ? m(".carregando", m(".spinner"), "consultando o MongoDB…") : null,
+            ]),
+            m("aside.lateral", [m(PainelPipeline), m(Detalhes)]),
+          ]),
     ]);
   },
 };
