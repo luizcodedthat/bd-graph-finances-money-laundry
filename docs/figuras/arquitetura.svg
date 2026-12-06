@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 275" width="960" height="275" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Arquitetura: navegador, API e MongoDB">
+<title>Arquitetura: navegador, API e MongoDB</title>
+<defs>
+  <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker>
+  <marker id="seta-cinza" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker>
+  <marker id="seta-azul" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+  <marker id="seta-verde" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker>
+  <marker id="seta-vermelha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="959" height="274" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+<rect x="30" y="50" width="230" height="170" rx="8" fill="#dbeafe" stroke="#93c5fd" stroke-width="1.5"/>
+<text x="145" y="80" font-size="16" fill="#1f2937" font-weight="700" text-anchor="middle">Navegador</text>
+<text x="145" y="100" font-size="12" fill="#6b7280" font-weight="400" text-anchor="middle">Mithril.js + d3-force</text>
+<text x="145" y="135" font-size="12" fill="#1f2937" font-weight="400" text-anchor="middle">• desenha e anima o grafo</text>
+<text x="145" y="157" font-size="12" fill="#1f2937" font-weight="400" text-anchor="middle">• formulários de escrita</text>
+<text x="145" y="179" font-size="12" fill="#1f2937" font-weight="400" text-anchor="middle">• mostra pipeline e explain()</text>
+<rect x="365" y="50" width="230" height="170" rx="8" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.5"/>
+<text x="480" y="80" font-size="16" fill="#1f2937" font-weight="700" text-anchor="middle">API</text>
+<text x="480" y="100" font-size="12" fill="#6b7280" font-weight="400" text-anchor="middle">Python 3.12 + FastAPI + pymongo</text>
+<text x="480" y="135" font-size="12" fill="#1f2937" font-weight="400" text-anchor="middle">• valida a entrada (Pydantic)</text>
+<text x="480" y="157" font-size="12" fill="#1f2937" font-weight="400" text-anchor="middle">• monta as pipelines</text>
+<text x="480" y="179" font-size="12" fill="#1f2937" font-weight="400" text-anchor="middle">• abre as transações</text>
+<rect x="700" y="30" width="230" height="210" rx="8" fill="#dcfce7" stroke="#86efac" stroke-width="1.5"/>
+<text x="815" y="58" font-size="16" fill="#1f2937" font-weight="700" text-anchor="middle">MongoDB 7</text>
+<text x="815" y="77" font-size="12" fill="#6b7280" font-weight="400" text-anchor="middle">replica set rs0 (um nó)</text>
+<rect x="718" y="95" width="92" height="36" rx="6" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+<text x="764" y="118" font-size="12" fill="#1f2937" font-weight="600" text-anchor="middle" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">contas</text>
+<rect x="822" y="95" width="92" height="36" rx="6" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+<text x="868" y="118" font-size="12" fill="#1f2937" font-weight="600" text-anchor="middle" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">transacoes</text>
+<rect x="718" y="145" width="92" height="36" rx="6" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+<text x="764" y="168" font-size="12" fill="#1f2937" font-weight="600" text-anchor="middle" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">casos</text>
+<rect x="822" y="145" width="92" height="36" rx="6" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+<text x="868" y="168" font-size="12" fill="#1f2937" font-weight="600" text-anchor="middle" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">gabarito</text>
+<text x="815" y="222" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">banco lavagem</text>
+<line x1="262" y1="115" x2="362" y2="115" stroke="#2563eb" stroke-width="2" marker-end="url(#seta-azul)"/>
+<text x="312" y="106" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">HTTP + JSON</text>
+<line x1="362" y1="160" x2="262" y2="160" stroke="#9ca3af" stroke-width="2" marker-end="url(#seta-cinza)"/>
+<text x="312" y="178" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">resultado</text>
+<line x1="597" y1="115" x2="697" y2="115" stroke="#2563eb" stroke-width="2" marker-end="url(#seta-azul)"/>
+<text x="647" y="106" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">pymongo</text>
+<line x1="697" y1="160" x2="597" y2="160" stroke="#9ca3af" stroke-width="2" marker-end="url(#seta-cinza)"/>
+<text x="647" y="178" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">documentos</text>
+<text x="480" y="258" font-size="12" fill="#6b7280" font-weight="400" text-anchor="middle" font-style="italic">A investigação roda dentro do banco: a API só monta a consulta, executa e formata a resposta.</text>
+</svg>

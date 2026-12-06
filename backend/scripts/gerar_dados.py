@@ -1,6 +1,6 @@
 """Popula o banco com transações sintéticas e padrões de lavagem plantados.
 
-Determinístico (seed fixa). Apaga e recria `contas`, `transacoes` e `gabarito`.
+Determinístico (seed fixa). Apaga e recria `contas`, `transacoes`, `gabarito` e `casos`.
 
     python backend/scripts/gerar_dados.py --contas 500 --transacoes 4000 --seed 42
 """
@@ -44,6 +44,7 @@ PESOS_CANAIS = [55, 20, 15, 10]
 
 class Gerador:
     def __init__(self, seed: int, n_contas: int, n_transacoes: int) -> None:
+        self.seed = seed
         self.rng = random.Random(seed)
         self.n_contas = n_contas
         self.n_transacoes = n_transacoes
@@ -100,6 +101,9 @@ class Gerador:
                     "tipo": "PJ" if pj else "PF",
                     "pais": self.rng.choice(PAISES),
                     "aberta_em": aberta,
+                    "saldo_centavos": 0,  # sorteado no fim de gerar(), com outro gerador
+                    "status": "ativa",
+                    "notas": [],
                 }
             )
         ids = [c["_id"] for c in self.contas]
@@ -236,6 +240,16 @@ class Gerador:
             }
         )
 
+    def sortear_saldos(self) -> None:
+        """Saldos vêm de um gerador à parte, para não alterar a sequência dos padrões plantados."""
+        rng = random.Random(self.seed + 1)
+        for c in self.contas:
+            c["saldo_centavos"] = (
+                rng.randint(1_000_000, 50_000_000)
+                if c["tipo"] == "PJ"
+                else rng.randint(50_000, 5_000_000)
+            )
+
     def gerar(self) -> None:
         self.gerar_contas()
         self.gerar_ruido()
@@ -244,17 +258,18 @@ class Gerador:
         self.plantar_pontes()
         self.plantar_camadas()
         self.transacoes.sort(key=lambda t: t["data"])
+        self.sortear_saldos()
 
 
 def popular(banco, seed: int = 42, n_contas: int = 500, n_transacoes: int = 4000) -> Gerador:
     g = Gerador(seed, n_contas, n_transacoes)
     g.gerar()
-    for nome in (db.CONTAS, db.TRANSACOES, db.GABARITO):
+    for nome in (db.CONTAS, db.TRANSACOES, db.GABARITO, db.CASOS):
         banco.drop_collection(nome)
+    db.preparar_banco(banco)
     banco[db.CONTAS].insert_many(g.contas)
     banco[db.TRANSACOES].insert_many(g.transacoes)
     banco[db.GABARITO].insert_many(g.gabarito)
-    db.criar_indices(banco)
     return g
 
 

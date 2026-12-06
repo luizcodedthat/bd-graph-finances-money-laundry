@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 325" width="960" height="325" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Visão geral: um $facet com oito sub-pipelines">
+<title>Visão geral: um $facet com oito sub-pipelines</title>
+<defs>
+  <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker>
+  <marker id="seta-cinza" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker>
+  <marker id="seta-azul" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+  <marker id="seta-verde" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker>
+  <marker id="seta-vermelha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="959" height="324" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+<rect x="25" y="128" width="165" height="84" rx="8" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.5"/>
+<text x="107" y="157" font-size="14" fill="#1f2937" font-weight="700" text-anchor="middle" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">transacoes</text>
+<text x="107" y="177" font-size="11.5" fill="#6b7280" font-weight="400" text-anchor="middle">4.141 documentos</text>
+<text x="107" y="195" font-size="11.5" fill="#6b7280" font-weight="400" text-anchor="middle">lidos uma única vez</text>
+<line x1="192" y1="170" x2="232" y2="170" stroke="#2563eb" stroke-width="2" marker-end="url(#seta-azul)"/>
+<rect x="234" y="145" width="76" height="50" rx="8" fill="#dbeafe" stroke="#93c5fd" stroke-width="1.5"/>
+<text x="272" y="175" font-size="14" fill="#2563eb" font-weight="700" text-anchor="middle" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">$facet</text>
+<path d="M311,170 C335,170 335,37 356,37" fill="none" stroke="#9ca3af" stroke-width="1.4"/>
+<rect x="358" y="22" width="430" height="30" rx="6" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="370" y="42" font-size="12" fill="#1f2937" font-weight="700" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">resumo</text>
+<text x="520" y="42" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">$group: qtd, total, média, período</text>
+<path d="M790,37 C810,37 810,170 832,170" fill="none" stroke="#9ca3af" stroke-width="1.4"/>
+<path d="M311,170 C335,170 335,74 356,74" fill="none" stroke="#9ca3af" stroke-width="1.4"/>
+<rect x="358" y="59" width="430" height="30" rx="6" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="370" y="79" font-size="12" fill="#1f2937" font-weight="700" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">por_canal</text>
+<text x="520" y="79" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">$group por canal → $sort</text>
+<path d="M790,74 C810,74 810,170 832,170" fill="none" stroke="#9ca3af" stroke-width="1.4"/>
+<path d="M311,170 C335,170 335,111 356,111" fill="none" stroke="#9ca3af" stroke-width="1.4"/>
+<rect x="358" y="96" width="430" height="30" rx="6" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="370" y="116" font-size="12" fill="#1f2937" font-weight="700" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">mais_enviaram</text>
+<text x="520" y="116" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">$group origem → $sort → $limit → $lookup</text>
+<path d="M790,111 C810,111 810,170 832,170" fill="none" stroke="#9ca3af" stroke-width="1.4"/>
+<path d="M311,170 C335,170 335,148 356,148" fill="none" stroke="#9ca3af" stroke-width="1.4"/>
+<rect x="358" y="133" width="430" height="30" rx="6" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="370" y="153" font-size="12" fill="#1f2937" font-weight="700" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">mais_receberam</text>
+<text x="520" y="153" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">$group destino → $sort → $limit → $lookup</text>
+<path d="M790,148 C810,148 810,170 832,170" fill="none" stroke="#9ca3af" stroke-width="1.4"/>
+<path d="M311,170 C335,170 335,185 356,185" fill="none" stroke="#9ca3af" stroke-width="1.4"/>
+<rect x="358" y="170" width="430" height="30" rx="6" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="370" y="190" font-size="12" fill="#1f2937" font-weight="700" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">mais_movimentaram</text>
+<text x="520" y="190" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">$unwind [origem, destino] → $group → …</text>
+<path d="M790,185 C810,185 810,170 832,170" fill="none" stroke="#9ca3af" stroke-width="1.4"/>
+<path d="M311,170 C335,170 335,222 356,222" fill="none" stroke="#9ca3af" stroke-width="1.4"/>
+<rect x="358" y="207" width="430" height="30" rx="6" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="370" y="227" font-size="12" fill="#1f2937" font-weight="700" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">por_tipo</text>
+<text x="520" y="227" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">$group conta → $lookup → $group tipo</text>
+<path d="M790,222 C810,222 810,170 832,170" fill="none" stroke="#9ca3af" stroke-width="1.4"/>
+<path d="M311,170 C335,170 335,259 356,259" fill="none" stroke="#9ca3af" stroke-width="1.4"/>
+<rect x="358" y="244" width="430" height="30" rx="6" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="370" y="264" font-size="12" fill="#1f2937" font-weight="700" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">por_pais_destino</text>
+<text x="520" y="264" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">$group conta → $lookup → $group pais</text>
+<path d="M790,259 C810,259 810,170 832,170" fill="none" stroke="#9ca3af" stroke-width="1.4"/>
+<path d="M311,170 C335,170 335,296 356,296" fill="none" stroke="#9ca3af" stroke-width="1.4"/>
+<rect x="358" y="281" width="430" height="30" rx="6" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="370" y="301" font-size="12" fill="#1f2937" font-weight="700" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">por_semana</text>
+<text x="520" y="301" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">$group $dateTrunc(semana) → $sort</text>
+<path d="M790,296 C810,296 810,170 832,170" fill="none" stroke="#9ca3af" stroke-width="1.4"/>
+<line x1="832" y1="170" x2="842" y2="170" stroke="#2563eb" stroke-width="2" marker-end="url(#seta-azul)"/>
+<rect x="844" y="120" width="96" height="100" rx="8" fill="#dcfce7" stroke="#86efac" stroke-width="1.5"/>
+<text x="892" y="155" font-size="12.5" fill="#1f2937" font-weight="700" text-anchor="middle">1 documento</text>
+<text x="892" y="175" font-size="11.5" fill="#6b7280" font-weight="400" text-anchor="middle">com os 8</text>
+<text x="892" y="192" font-size="11.5" fill="#6b7280" font-weight="400" text-anchor="middle">rankings</text>
+</svg>

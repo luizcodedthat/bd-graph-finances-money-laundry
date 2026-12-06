@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>Lavagem em grafos: seguindo o dinheiro com MongoDB</title>
+<style>
+  @page {
+    size: A4;
+    margin: 22mm 20mm 22mm 20mm;
+    @bottom-center {
+      content: counter(page);
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 9pt;
+      color: #6b7280;
+    }
+    @top-right {
+      content: "Lavagem em grafos · MongoDB";
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 8.5pt;
+      color: #9ca3af;
+    }
+  }
+  @page capa {
+    margin: 0;
+    @bottom-center { content: none; }
+    @top-right { content: none; }
+  }
+
+  :root {
+    --tinta: #1f2937;
+    --mudo: #6b7280;
+    --linha: #e5e7eb;
+    --acento: #1d4ed8;
+    --codigo: #f6f8fa;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 10.5pt; }
+  body {
+    margin: 0;
+    color: var(--tinta);
+    font-family: Cambria, "Georgia", "Times New Roman", serif;
+    line-height: 1.5;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  h1, h2, h3, .capa, figcaption, table, .nota, .sumario {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+  h1 {
+    font-size: 17pt;
+    margin: 0 0 10pt;
+    padding-bottom: 5pt;
+    border-bottom: 2px solid var(--acento);
+    break-after: avoid;
+  }
+  h2 { font-size: 12.5pt; margin: 16pt 0 6pt; color: var(--acento); break-after: avoid; }
+  h3 { font-size: 11pt; margin: 12pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 7pt; text-align: justify; hyphens: auto; }
+  ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
+  li { margin-bottom: 2pt; }
+  section.capitulo { margin-top: 26pt; }
+  section.capitulo.nova-pagina { break-before: page; margin-top: 0; }
+  h1 { break-after: avoid; }
+  figure img.tela { max-height: 105mm; width: auto; }
+  code {
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 9pt;
+    background: var(--codigo);
+    padding: 0.5pt 3pt;
+    border-radius: 3px;
+  }
+  pre {
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 8.4pt;
+    line-height: 1.42;
+    background: var(--codigo);
+    border: 1px solid var(--linha);
+    border-left: 3px solid var(--acento);
+    border-radius: 4px;
+    padding: 7pt 9pt;
+    margin: 4pt 0 9pt;
+    white-space: pre-wrap;
+    break-inside: avoid;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  pre .c { color: #6b7280; font-style: italic; }
+  pre .k { color: #1d4ed8; }
+  pre .s { color: #047857; }
+  .legenda-codigo {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 8.5pt;
+    color: var(--mudo);
+    margin: 8pt 0 0;
+  }
+  figure { margin: 8pt 0 12pt; break-inside: avoid; text-align: center; }
+  figure img { max-width: 100%; height: auto; }
+  figure img.tela { border: 1px solid var(--linha); border-radius: 4px; }
+  figcaption { font-size: 8.8pt; color: var(--mudo); margin-top: 4pt; text-align: center; }
+  figcaption b { color: var(--tinta); }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 8.8pt;
+    margin: 4pt 0 10pt;
+    break-inside: avoid;
+  }
+  th, td { border-bottom: 1px solid var(--linha); padding: 3.5pt 6pt; text-align: left; vertical-align: top; }
+  th { background: #f3f4f6; font-weight: 600; border-bottom: 1.5px solid #d1d5db; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  caption { caption-side: top; text-align: left; font-size: 8.8pt; color: var(--mudo); padding-bottom: 3pt; }
+  .nota {
+    font-size: 9pt;
+    background: #eff6ff;
+    border-left: 3px solid var(--acento);
+    padding: 6pt 9pt;
+    margin: 6pt 0 10pt;
+    border-radius: 3px;
+    break-inside: avoid;
+  }
+  .nota p { text-align: left; margin: 0; }
+
+  /* capa */
+  .capa {
+    page: capa;
+    height: 297mm;
+    padding: 38mm 24mm 24mm;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(180deg, #0f172a 0%, #1e3a8a 100%);
+    color: #f8fafc;
+  }
+  .capa .disciplina { font-size: 10.5pt; letter-spacing: 1.5px; text-transform: uppercase; color: #93c5fd; }
+  .capa h1 { font-size: 30pt; border: 0; margin: 14pt 0 6pt; color: #fff; line-height: 1.15; }
+  .capa .sub { font-size: 14pt; color: #cbd5e1; margin-bottom: 26pt; }
+  .capa .resumo { font-family: Cambria, Georgia, serif; font-size: 11pt; color: #e2e8f0; max-width: 150mm; line-height: 1.55; }
+  .capa .figura-capa { margin: 22pt 0; background: #fff; border-radius: 10px; padding: 6pt; }
+  .capa .figura-capa img { width: 100%; display: block; }
+  .capa .rodape { margin-top: auto; font-size: 10pt; color: #cbd5e1; display: flex; justify-content: space-between; border-top: 1px solid #334155; padding-top: 10pt; }
+
+  .sumario { break-before: page; }
+  .sumario ol { list-style: none; padding: 0; font-size: 10.5pt; }
+  .sumario li { padding: 4pt 0; border-bottom: 1px dotted #d1d5db; display: flex; gap: 10pt; }
+  .sumario li span:first-child { color: var(--acento); font-weight: 700; min-width: 18pt; }
+  .sumario .sub-sumario { color: var(--mudo); font-size: 9pt; margin-left: auto; text-align: right; }
+  .destaques { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7pt; margin: 8pt 0 12pt; font-family: "Segoe UI", Arial, sans-serif; break-inside: avoid; }
+  .destaques div { border: 1px solid var(--linha); border-radius: 6px; padding: 7pt 9pt; }
+  .destaques b { display: block; font-size: 15pt; color: var(--acento); }
+  .destaques span { font-size: 8.5pt; color: var(--mudo); }
+  .duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================== CAPA -->
+<div class="capa">
+  <div class="disciplina">Tópicos Avançados em Banco de Dados · Mini-projeto</div>
+  <h1>Lavagem em grafos</h1>
+  <div class="sub">Seguindo o dinheiro com MongoDB</div>
+  <div class="resumo">
+    Este documento descreve um sistema que armazena transferências bancárias sintéticas no MongoDB e extrai
+    delas informação de investigação e de negócio. As contas formam um grafo de transferências. Cinco
+    consultas de agregação procuram nesse grafo os formatos clássicos de lavagem de dinheiro. Uma visão geral
+    resume como o dinheiro circula na base. Operações de escrita (cadastro, transferência, estorno e registro de
+    casos) exercitam o CRUD, a validação de esquema e as transações multi-documento.
+  </div>
+  <div class="figura-capa"><img src="../figuras/padroes.svg" alt="Os quatro formatos de lavagem procurados no grafo" /></div>
+  <div class="rodape">
+    <span>Autor: Luiz Eduardo</span>
+    <span>Dezembro de 2026</span>
+  </div>
+</div>
+
+<!-- ============================================================== SUMÁRIO -->
+<div class="sumario">
+  <h1>Sumário</h1>
+  <ol>
+    <li><span>1</span> Introdução <span class="sub-sumario">objetivo, perguntas e resultados</span></li>
+    <li><span>2</span> O problema como um grafo <span class="sub-sumario">os esquemas de lavagem</span></li>
+    <li><span>3</span> Arquitetura <span class="sub-sumario">navegador, API e banco</span></li>
+    <li><span>4</span> Modelo de dados <span class="sub-sumario">coleções, referências e documentos embutidos</span></li>
+    <li><span>5</span> Os dados e o gabarito <span class="sub-sumario">gerador determinístico</span></li>
+    <li><span>6</span> Consultas de investigação <span class="sub-sumario">$graphLookup, $group, $unionWith</span></li>
+    <li><span>7</span> Visão geral do negócio <span class="sub-sumario">$facet</span></li>
+    <li><span>8</span> Índices e desempenho <span class="sub-sumario">explain()</span></li>
+    <li><span>9</span> Escrita: CRUD <span class="sub-sumario">insert, update, delete</span></li>
+    <li><span>10</span> Transações multi-documento <span class="sub-sumario">replica set</span></li>
+    <li><span>11</span> Validação de esquema <span class="sub-sumario">$jsonSchema e $expr</span></li>
+    <li><span>12</span> A interface <span class="sub-sumario">telas</span></li>
+    <li><span>13</span> Verificação e testes</li>
+    <li><span>14</span> Limitações e trabalhos futuros</li>
+    <li><span>15</span> Conclusão</li>
+    <li><span>A</span> Como executar</li>
+  </ol>
+</div>
+
+<!-- ============================================================== 1 -->
+<section class="capitulo nova-pagina">
+<h1>1. Introdução</h1>
+<p>
+  O objetivo do mini-projeto é aprender MongoDB armazenando um conjunto de dados e extraindo dele informação,
+  a exemplo do banco de filmes usado em aula, no qual se pergunta quais filmes são mais assistidos ou quais atores
+  aparecem em mais filmes. O domínio escolhido aqui é o de <b>transferências bancárias</b>, e as perguntas são as de
+  quem investiga lavagem de dinheiro: para onde foi o dinheiro de uma conta, quem faz muitas transferências logo
+  abaixo do limite de comunicação obrigatória, que contas só servem de passagem, e se há dinheiro que sai e volta
+  para a mesma conta.
+</p>
+<p>
+  Essas perguntas são sobre <b>relacionamentos</b>: o interesse não está numa transferência isolada, mas na cadeia
+  que várias delas formam. O MongoDB não é um banco de grafos, mas oferece o estágio <code>$graphLookup</code>, que
+  percorre relações recursivamente. O projeto mostra até onde esse recurso vai, onde precisa de ajuda, e o que mais
+  o MongoDB oferece para o mesmo problema: agregações com <code>$group</code>, <code>$unionWith</code>,
+  <code>$facet</code> e <code>$dateTrunc</code>, índices, busca textual, validação de esquema e transações.
+</p>
+<p>Três princípios orientaram o trabalho:</p>
+<ul>
+  <li><b>A investigação acontece dentro do banco.</b> Cada pergunta é uma pipeline de agregação. O código Python
+    monta a pipeline, executa e formata a resposta, sem filtrar dados por conta própria. A única exceção, a
+    reconstrução dos caminhos de um ciclo, está documentada na seção 6.3.</li>
+  <li><b>O banco fica visível.</b> A interface mostra, ao lado de cada resultado, a pipeline exata que rodou, o
+    tempo gasto e o plano de execução (<code>explain()</code>).</li>
+  <li><b>O resultado é verificável.</b> Os dados são gerados por um script determinístico que planta casos
+    conhecidos de cada esquema e anota onde estão. Um verificador confere se as consultas os encontram.</li>
+</ul>
+
+<div class="destaques">
+  <div><b>500</b><span>contas</span></div>
+  <div><b>4.141</b><span>transferências em 90 dias</span></div>
+  <div><b>8</b><span>perguntas, cada uma uma agregação</span></div>
+  <div><b>78</b><span>testes automatizados</span></div>
+</div>
+
+<h2>1.1 Perguntas respondidas</h2>
+<table>
+  <tr><th>Tela</th><th>Pergunta</th><th>Recurso principal do MongoDB</th></tr>
+  <tr><td>Rastrear</td><td>Para onde foi o dinheiro que saiu desta conta?</td><td><code>$graphLookup</code></td></tr>
+  <tr><td>Origem</td><td>De onde veio o dinheiro que chegou a esta conta?</td><td><code>$graphLookup</code> no sentido inverso</td></tr>
+  <tr><td>Ciclos</td><td>Há dinheiro que sai de uma conta e volta para ela?</td><td><code>$group</code> + <code>$graphLookup</code> + <code>$expr</code></td></tr>
+  <tr><td>Fracionamento</td><td>Quem faz muitas transferências logo abaixo do limite no mesmo dia?</td><td><code>$match</code> + <code>$group</code> com <code>$dateTrunc</code></td></tr>
+  <tr><td>Pontes</td><td>Quem recebe muito e repassa quase tudo em seguida?</td><td><code>$group</code> + <code>$unionWith</code></td></tr>
+  <tr><td>Visão geral</td><td>Quem mais movimenta dinheiro, por qual canal, de que tipo, para que país?</td><td><code>$facet</code></td></tr>
+  <tr><td>Contas</td><td>Quem é esta conta, quanto tem e o que movimentou? Transferir e estornar.</td><td>CRUD, <code>$inc</code>, transações, <code>$text</code></td></tr>
+  <tr><td>Casos</td><td>Quais achados foram guardados para investigar?</td><td>CRUD, documentos embutidos, <code>$lookup</code></td></tr>
+</table>
+
+<h2>1.2 Principais resultados</h2>
+<ul>
+  <li>As cinco consultas de investigação encontram <b>todos</b> os casos plantados pelo gerador, conferido
+    automaticamente a cada execução do verificador.</li>
+  <li>Com o índice em <code>origem</code>, cada salto do <code>$graphLookup</code> examina <b>4</b> documentos em vez
+    de <b>4.141</b>. A busca textual com índice examina <b>31</b> documentos em vez de <b>500</b>.</li>
+  <li>A visão geral calcula oito rankings e totais numa <b>única leitura</b> da coleção de transações, e as contas que
+    lideram os rankings são exatamente as contas dos esquemas plantados.</li>
+  <li>Uma transferência mexe em três documentos dentro de uma <b>transação</b>: se qualquer passo falha, nada é
+    gravado.</li>
+</ul>
+</section>
+
+<!-- ============================================================== 2 -->
+<section class="capitulo">
+<h1>2. O problema como um grafo</h1>
+<p>
+  Lavar dinheiro é fazer dinheiro de origem ilegal parecer legítimo. A literatura descreve três fases: a
+  <i>colocação</i>, quando o dinheiro entra no sistema financeiro; a <i>ocultação</i>, quando ele circula para
+  esconder a origem; e a <i>integração</i>, quando volta à economia com aparência legal. Na ocultação, o dinheiro é
+  passado por muitas contas, dividido em pedaços ou mandado numa volta que termina onde começou.
+</p>
+<p>
+  Se cada <b>conta</b> é um vértice e cada <b>transferência</b> é uma aresta dirigida da origem para o destino, o
+  conjunto de transferências forma um grafo. Cada esquema de lavagem passa a ser um formato que se pode procurar
+  nesse grafo (Figura 1).
+</p>
+<figure>
+  <img src="../figuras/padroes.svg" alt="Os quatro formatos de lavagem" />
+  <figcaption><b>Figura 1.</b> Os formatos procurados. Em laranja, a conta que origina o padrão. Círculos são pessoas físicas; quadrados, empresas.</figcaption>
+</figure>
+<table>
+  <tr><th>Esquema</th><th>Como funciona</th><th>Sinal no grafo</th></tr>
+  <tr><td>Camadas (<i>layering</i>)</td><td>O valor passa por uma sequência de contas para afastar o dinheiro da origem.</td><td>Cadeia de repasses com valores parecidos, que diminuem pouco a cada salto.</td></tr>
+  <tr><td>Ciclo (<i>round-tripping</i>)</td><td>O dinheiro sai, passa por intermediários e volta a quem enviou, como se fosse receita.</td><td>Caminho fechado, em ordem cronológica e em poucas horas, com valores altos.</td></tr>
+  <tr><td>Fracionamento (<i>smurfing</i>)</td><td>Um valor grande é dividido em operações menores, abaixo do limite que obriga a comunicação às autoridades.</td><td>Muitas transferências da mesma conta, no mesmo dia, todas logo abaixo do limite (aqui, R$ 10 mil).</td></tr>
+  <tr><td>Conta de passagem (laranja)</td><td>Uma conta em nome de terceiros recebe de várias origens e repassa quase tudo.</td><td>Saída próxima da entrada numa janela curta, com várias contrapartes dos dois lados.</td></tr>
+</table>
+<p>
+  A quinta pergunta, <b>Origem</b>, não é um esquema, mas o caminho inverso das camadas: parte de uma conta suspeita e
+  volta pelas transferências até a fonte dos recursos.
+</p>
+<div class="nota"><p>
+  Os resultados são <b>sinais para investigar</b>, não conclusões. Uma conta que repassa quase tudo o que recebe pode
+  ser um intermediário legítimo. A interface usa esse vocabulário de propósito.
+</p></div>
+</section>
+
+<!-- ============================================================== 3 -->
+<section class="capitulo">
+<h1>3. Arquitetura</h1>
+<p>
+  O sistema tem três partes (Figura 2). O <b>navegador</b> executa uma página única, escrita com Mithril.js, sem etapa
+  de compilação. A biblioteca d3-force calcula apenas a posição dos vértices; o desenho e a animação do grafo, salto a
+  salto, são feitos pelo próprio Mithril em SVG. A <b>API</b>, em Python com FastAPI e o driver oficial pymongo,
+  valida os parâmetros, monta a pipeline de cada pergunta, executa no banco e devolve o resultado junto com a pipeline
+  usada. O <b>MongoDB 7</b> roda em Docker como um <i>replica set</i> de um único nó, exigência das transações
+  multi-documento (seção 10).
+</p>
+<figure>
+  <img src="../figuras/arquitetura.svg" alt="Arquitetura" />
+  <figcaption><b>Figura 2.</b> Arquitetura do sistema e as quatro coleções do banco <code>lavagem</code>.</figcaption>
+</figure>
+<p>
+  Toda resposta de consulta segue o mesmo formato: os vértices e as arestas do grafo, os achados agrupados (um ciclo,
+  um dia de fracionamento, uma janela de passagem), a pipeline executada em Extended JSON (pronta para colar no
+  <code>mongosh</code>) e estatísticas da execução: tempo, documentos examinados e chaves de índice examinadas.
+</p>
+<pre><code>{
+  <span class="s">"consulta"</span>: <span class="s">"rastrear"</span>,
+  <span class="s">"nos"</span>:      [ { <span class="s">"id"</span>: <span class="s">"C-0096"</span>, <span class="s">"titular"</span>: <span class="s">"Lucas Dias"</span>, <span class="s">"tipo"</span>: <span class="s">"PF"</span>, <span class="s">"nivel"</span>: 0 }, … ],
+  <span class="s">"arestas"</span>:  [ { <span class="s">"origem"</span>: <span class="s">"C-0096"</span>, <span class="s">"destino"</span>: <span class="s">"C-0480"</span>, <span class="s">"valor_centavos"</span>: 10560000, <span class="s">"nivel"</span>: 0, … } ],
+  <span class="s">"pipeline"</span>: [ { <span class="s">"$match"</span>: { <span class="s">"_id"</span>: <span class="s">"C-0096"</span> } }, { <span class="s">"$graphLookup"</span>: { … } }, … ],
+  <span class="s">"stats"</span>:    { <span class="s">"tempo_ms"</span>: 2.14, <span class="s">"docs_examinados"</span>: 1, <span class="s">"nos"</span>: 6, <span class="s">"arestas"</span>: 16 }
+}</code></pre>
+<p class="legenda-codigo">Trecho da resposta de <code>GET /api/rastrear?conta=C-0096&amp;saltos=5</code>.</p>
+
+<h2>3.1 Tecnologias</h2>
+<table>
+  <tr><th>Camada</th><th>Escolha</th><th>Motivo</th></tr>
+  <tr><td>Banco</td><td>MongoDB 7 (imagem oficial), replica set <code>rs0</code></td><td><code>$dateTrunc</code> exige 5.0+; transações exigem replica set</td></tr>
+  <tr><td>API</td><td>Python 3.12, FastAPI, pymongo (síncrono), Pydantic v2</td><td>Validação declarativa da entrada; driver oficial</td></tr>
+  <tr><td>Interface</td><td>Mithril.js 2 e d3-force, sem build</td><td>Página leve, que funciona sem internet na apresentação</td></tr>
+  <tr><td>Testes</td><td>pytest contra um MongoDB real (banco <code>lavagem_test</code>)</td><td>Sem simulação do banco: os testes exercitam as pipelines de verdade</td></tr>
+</table>
+</section>
+
+<!-- ============================================================== 4 -->
+<section class="capitulo">
+<h1>4. Modelo de dados</h1>
+<p>
+  O banco <code>lavagem</code> tem quatro coleções (Figura 3). <code>contas</code> guarda os vértices do grafo e
+  <code>transacoes</code>, as arestas. <code>casos</code> guarda os achados que o investigador decide acompanhar.
+  <code>gabarito</code> registra o que o gerador plantou e só é lida pelo verificador, nunca pelas consultas.
+</p>
+<figure>
+  <img src="../figuras/modelo-dados.svg" alt="Modelo de dados" />
+  <figcaption><b>Figura 3.</b> Coleções, referências entre elas e arrays embutidos.</figcaption>
+</figure>
+<div class="duas-colunas">
+<div>
+<pre><code><span class="c">// contas</span>
+{
+  <span class="s">"_id"</span>: <span class="s">"C-0149"</span>,
+  <span class="s">"titular"</span>: <span class="s">"Bruno Santos"</span>,
+  <span class="s">"tipo"</span>: <span class="s">"PF"</span>,
+  <span class="s">"pais"</span>: <span class="s">"BR"</span>,
+  <span class="s">"aberta_em"</span>: ISODate(<span class="s">"2019-08-21"</span>),
+  <span class="s">"saldo_centavos"</span>: 4290361,
+  <span class="s">"status"</span>: <span class="s">"ativa"</span>,
+  <span class="s">"notas"</span>: []
+}</code></pre>
+</div>
+<div>
+<pre><code><span class="c">// transacoes</span>
+{
+  <span class="s">"_id"</span>: ObjectId(<span class="s">"…"</span>),
+  <span class="s">"origem"</span>: <span class="s">"C-0096"</span>,
+  <span class="s">"destino"</span>: <span class="s">"C-0480"</span>,
+  <span class="s">"valor_centavos"</span>: 10560000,
+  <span class="s">"data"</span>: ISODate(<span class="s">"2026-02-11T14:31Z"</span>),
+  <span class="s">"canal"</span>: <span class="s">"TED"</span>
+}</code></pre>
+</div>
+</div>
+
+<h2>4.1 Decisões de modelagem</h2>
+<ul>
+  <li><b>Transações como lista de arestas.</b> Cada transferência é um documento próprio que referencia as duas contas
+    pelo <code>_id</code>. Esse é o formato que o <code>$graphLookup</code> percorre: ele liga o campo
+    <code>destino</code> de uma aresta ao campo <code>origem</code> da próxima. Embutir as transferências dentro das
+    contas faria cada uma aparecer duas vezes e cresceria sem limite.</li>
+  <li><b>Identificador legível nas contas.</b> O <code>_id</code> das contas é um texto (<code>C-0042</code>), que
+    aparece no grafo e pode ser digitado na busca.</li>
+  <li><b>Dinheiro em centavos inteiros.</b> <code>valor_centavos</code> e <code>saldo_centavos</code> são inteiros. Um
+    <code>float</code> acumularia erro de arredondamento nas somas.</li>
+  <li><b>Datas como <code>Date</code> do BSON</b>, não como texto, porque <code>$dateTrunc</code> e as comparações de
+    janela precisam do tipo data.</li>
+  <li><b>Embutir ou referenciar, em <code>casos</code>.</b> As notas de um caso ficam <b>embutidas</b>: só existem
+    junto do caso e são lidas com ele. As contas e transações do caso são <b>referências</b>: esses documentos existem
+    por conta própria e mudam (o saldo de uma conta não pode ficar copiado dentro do caso). Para exibir o caso
+    completo, um <code>$lookup</code> junta tudo (seção 9.2).</li>
+  <li><b>Sem chave estrangeira.</b> O MongoDB não impede apagar uma conta que ainda aparece em
+    <code>transacoes</code>. A regra fica na API: só contas sem transações podem ser excluídas.</li>
+</ul>
+</section>
+
+<!-- ============================================================== 5 -->
+<section class="capitulo">
+<h1>5. Os dados e o gabarito</h1>
+<p>
+  Os dados são produzidos por <code>backend/scripts/gerar_dados.py</code>. O script é <b>determinístico</b>: com a
+  mesma semente (42), gera exatamente o mesmo banco, inclusive os <code>ObjectId</code>s, montados a partir da data da
+  transação e de um contador. Ele cria 500 contas (cerca de 20% empresas) e 4.000 transferências comuns em 90 dias,
+  de 01/01/2026 a 31/03/2026, distribuídas entre PIX, TED, boleto e dinheiro. Em seguida, <b>planta</b> casos de cada
+  esquema e registra cada um na coleção <code>gabarito</code>.
+</p>
+<table>
+  <caption>Casos plantados com a semente 42.</caption>
+  <tr><th>Esquema</th><th>Contas</th><th>Descrição</th></tr>
+  <tr><td>Camadas</td><td><code>C-0096 → C-0480 → C-0384 → C-0493 → C-0447 → C-0475</code></td><td>Cadeia de 6 contas, valor fatiado a cada salto</td></tr>
+  <tr><td>Ciclo</td><td><code>C-0020 → C-0005 → C-0153</code></td><td>3 saltos, 2 a 5% de perda por salto</td></tr>
+  <tr><td>Ciclo</td><td><code>C-0291 → C-0309 → C-0055 → C-0476</code></td><td>4 saltos</td></tr>
+  <tr><td>Ciclo</td><td><code>C-0172 → C-0146 → C-0233 → C-0329 → C-0279</code></td><td>5 saltos</td></tr>
+  <tr><td>Fracionamento</td><td><code>C-0269</code>, <code>C-0253</code>, <code>C-0456</code>, <code>C-0481</code></td><td>20 a 25 transações entre R$ 9.000 e R$ 9.900 no mesmo dia</td></tr>
+  <tr><td>Ponte</td><td><code>C-0149</code>, <code>C-0449</code></td><td>Recebe de 5 ou 6 origens e repassa 95 a 96% para 6 destinos no mesmo dia</td></tr>
+</table>
+<p>
+  O script <code>verificar_gabarito.py</code> roda as cinco consultas e confere se cada caso do gabarito foi
+  encontrado. Com os parâmetros padrão, o resultado é <i>"OK, tudo o que foi plantado foi encontrado"</i>.
+</p>
+<p>
+  Antes de inserir, o gerador apaga as coleções e chama <code>preparar_banco()</code>, que recria as coleções com os
+  validadores de esquema e os índices. Assim, os próprios dados gerados passam pela validação. O saldo de cada conta é
+  sorteado por um gerador aleatório separado, para não alterar a sequência que escolhe as contas plantadas.
+</p>
+<pre><code><span class="c"># o mesmo banco, sempre: apaga, recria com validadores e índices, e popula</span>
+uv run python backend/scripts/gerar_dados.py --contas 500 --transacoes 4000 --seed 42
+uv run python backend/scripts/verificar_gabarito.py</code></pre>
+</section>
+
+<!-- ============================================================== 6 -->
+<section class="capitulo nova-pagina">
+<h1>6. Consultas de investigação</h1>
+<p>
+  Cada pergunta está num módulo de <code>backend/app/consultas/</code>, que expõe uma função <code>montar()</code>,
+  responsável por devolver a pipeline, e uma função que a executa. As pipelines abaixo são as que a API gera com os
+  parâmetros padrão, escritas na sintaxe do <code>mongosh</code>.
+</p>
+
+<h2>6.1 Rastrear e Origem: <code>$graphLookup</code></h2>
+<p>
+  O <code>$graphLookup</code> parte de um valor inicial e busca recursivamente documentos de outra coleção. Em cada
+  passo, o valor de <code>connectFromField</code> dos documentos já alcançados é procurado em
+  <code>connectToField</code>. Para seguir o dinheiro para frente, liga-se o <code>destino</code> de uma transferência
+  à <code>origem</code> da próxima (Figura 4). A consulta Origem é a mesma pipeline com os dois campos trocados.
+</p>
+<figure>
+  <img src="../figuras/graphlookup.svg" alt="$graphLookup salto a salto" />
+  <figcaption><b>Figura 4.</b> O <code>$graphLookup</code> expande a fronteira a cada salto. Em laranja, a cadeia plantada a partir de <code>C-0096</code>; as demais contas são ilustrativas.</figcaption>
+</figure>
+<pre><code>db.contas.aggregate([
+  { $match: { _id: <span class="s">"C-0096"</span> } },
+  { $graphLookup: {
+      from: <span class="s">"transacoes"</span>,
+      startWith: <span class="s">"$_id"</span>,
+      connectFromField: <span class="s">"destino"</span>,   <span class="c">// a conta que recebeu…</span>
+      connectToField: <span class="s">"origem"</span>,     <span class="c">// …é a origem da próxima transferência</span>
+      as: <span class="s">"arestas"</span>,
+      maxDepth: 4,                   <span class="c">// 5 saltos (o primeiro é a profundidade 0)</span>
+      depthField: <span class="s">"nivel"</span>,
+      restrictSearchWithMatch: { valor_centavos: { $gte: 100000 } }   <span class="c">// opcional: valor e período</span>
+  } },
+  { $project: { arestas: 1 } }
+])</code></pre>
+<p>
+  O campo <code>nivel</code> informa em que salto cada transferência foi alcançada. A interface usa esse número para
+  revelar o grafo salto a salto. O filtro opcional <code>restrictSearchWithMatch</code> aplica, a cada salto, o valor
+  mínimo e o período escolhidos pelo usuário.
+</p>
+
+<h2>6.2 Fracionamento: <code>$match</code> e <code>$group</code> por dia</h2>
+<p>
+  Com limite de R$ 10 mil e margem de 15%, a faixa "logo abaixo do limite" vai de R$ 8.500,00 a R$ 9.999,99. A pipeline
+  filtra as transações nessa faixa (usando o índice em <code>valor_centavos</code>), agrupa por conta de origem e por
+  dia, e mantém os grupos com ao menos 8 transações que somem R$ 50 mil ou mais.
+</p>
+<pre><code>db.transacoes.aggregate([
+  { $match: { valor_centavos: { $gte: 850000, $lt: 1000000 } } },
+  { $group: {
+      _id: { origem: <span class="s">"$origem"</span>, dia: { $dateTrunc: { date: <span class="s">"$data"</span>, unit: <span class="s">"day"</span> } } },
+      qtd: { $sum: 1 },
+      total: { $sum: <span class="s">"$valor_centavos"</span> },
+      transacoes: { $push: <span class="s">"$_id"</span> }
+  } },
+  { $match: { qtd: { $gte: 8 }, total: { $gte: 5000000 } } },
+  { $sort: { total: -1 } },
+  { $lookup: { from: <span class="s">"transacoes"</span>, localField: <span class="s">"transacoes"</span>, foreignField: <span class="s">"_id"</span>, as: <span class="s">"arestas"</span> } }
+])</code></pre>
+
+<h2>6.3 Ciclos: candidatas, <code>$graphLookup</code> e <code>$expr</code></h2>
+<p>
+  Para varrer a base inteira sem disparar um <code>$graphLookup</code> por conta, a pipeline primeiro encontra as
+  <b>candidatas</b>: contas que enviam e recebem ao menos uma transferência acima do valor mínimo. Só elas são
+  expandidas. Um ciclo existe quando alguma aresta alcançada volta para a própria candidata, teste feito com
+  <code>$expr</code>.
+</p>
+<pre><code>db.transacoes.aggregate([
+  { $match: { valor_centavos: { $gte: 5000000 } } },
+  { $project: { pontas: [ { conta: <span class="s">"$origem"</span>, saida: 1, entrada: 0 },
+                          { conta: <span class="s">"$destino"</span>, saida: 0, entrada: 1 } ] } },
+  { $unwind: <span class="s">"$pontas"</span> },
+  { $group: { _id: <span class="s">"$pontas.conta"</span>, saidas: { $sum: <span class="s">"$pontas.saida"</span> },
+                                      entradas: { $sum: <span class="s">"$pontas.entrada"</span> } } },
+  { $match: { saidas: { $gte: 1 }, entradas: { $gte: 1 } } },          <span class="c">// 12 candidatas</span>
+  { $graphLookup: { from: <span class="s">"transacoes"</span>, startWith: <span class="s">"$_id"</span>, connectFromField: <span class="s">"destino"</span>,
+                    connectToField: <span class="s">"origem"</span>, as: <span class="s">"arestas"</span>, maxDepth: 4, depthField: <span class="s">"nivel"</span>,
+                    restrictSearchWithMatch: { valor_centavos: { $gte: 5000000 } } } },
+  { $match: { $expr: { $in: [ <span class="s">"$_id"</span>, <span class="s">"$arestas.destino"</span> ] } } }   <span class="c">// alguma aresta volta</span>
+])</code></pre>
+<p>
+  O <code>$graphLookup</code> devolve o <b>conjunto</b> de arestas alcançadas, não os caminhos, e não compara a data de
+  uma aresta com a da anterior. Por isso o caminho concreto de cada ciclo é reconstruído em Python, por busca em
+  profundidade sobre as poucas arestas devolvidas, exigindo ordem cronológica e duração dentro da janela (72 h por
+  padrão). É o único trecho de investigação fora do banco.
+</p>
+
+<h2>6.4 Pontes: <code>$unionWith</code></h2>
+<p>
+  Uma conta de passagem é identificada comparando o que entra com o que sai na mesma janela de tempo. A pipeline
+  agrupa as entradas por conta de destino e janela, junta com <code>$unionWith</code> o agrupamento das saídas por conta
+  de origem e janela, e combina os dois num novo <code>$group</code>. Depois calcula a razão saída/entrada e exige ao
+  menos três contrapartes de cada lado.
+</p>
+<pre><code>db.transacoes.aggregate([
+  { $group: { _id: { conta: <span class="s">"$destino"</span>, janela: { $dateTrunc: { date: <span class="s">"$data"</span>, unit: <span class="s">"hour"</span>, binSize: 24 } } },
+              entrada: { $sum: <span class="s">"$valor_centavos"</span> }, origens: { $addToSet: <span class="s">"$origem"</span> } } },
+  { $unionWith: { coll: <span class="s">"transacoes"</span>, pipeline: [
+      { $group: { _id: { conta: <span class="s">"$origem"</span>, janela: { … } },
+                  saida: { $sum: <span class="s">"$valor_centavos"</span> }, destinos: { $addToSet: <span class="s">"$destino"</span> } } } ] } },
+  { $group: { _id: <span class="s">"$_id"</span>, entrada: { $sum: { $ifNull: [<span class="s">"$entrada"</span>, 0] } },
+                         saida: { $sum: { $ifNull: [<span class="s">"$saida"</span>, 0] } }, … } },
+  { $addFields: { razao: { $divide: [<span class="s">"$saida"</span>, <span class="s">"$entrada"</span>] } } },
+  { $match: { razao: { $gte: 0.85, $lte: 1.05 },
+              $expr: { $and: [ { $gte: [ { $size: <span class="s">"$origens"</span> }, 3 ] }, { $gte: [ { $size: <span class="s">"$destinos"</span> }, 3 ] } ] } } }
+])</code></pre>
+
+<h2>6.5 Resultados</h2>
+<table>
+  <caption>Execução com os parâmetros padrão (MongoDB local; os tempos variam entre execuções).</caption>
+  <tr><th>Consulta</th><th>Achados</th><th class="num">Arestas</th><th class="num">Documentos examinados</th><th class="num">Tempo</th></tr>
+  <tr><td>Rastrear <code>C-0096</code>, 5 saltos</td><td>a cadeia de 6 contas</td><td class="num">16</td><td class="num">1*</td><td class="num">2 ms</td></tr>
+  <tr><td>Fracionamento</td><td>4 contas</td><td class="num">90</td><td class="num">183</td><td class="num">3 ms</td></tr>
+  <tr><td>Ciclos (varredura)</td><td>3 ciclos, de 12 candidatas</td><td class="num">12</td><td class="num">48</td><td class="num">6 ms</td></tr>
+  <tr><td>Pontes</td><td>2 contas</td><td class="num">23</td><td class="num">12.448</td><td class="num">82 ms</td></tr>
+</table>
+<p class="legenda-codigo">* O contador do servidor não inclui as buscas internas do <code>$graphLookup</code>; elas são medidas à parte na seção 8.</p>
+</section>
+
+<!-- ============================================================== 7 -->
+<section class="capitulo">
+<h1>7. Visão geral do negócio: <code>$facet</code></h1>
+<p>
+  As perguntas do exemplo em aula ("quais os filmes mais assistidos?") são rankings. A aba Visão geral responde as
+  equivalentes deste domínio: quem mais enviou, recebeu e movimentou dinheiro, por qual canal, de que tipo de titular,
+  para que país, e como o volume se distribui por semana. Em vez de oito consultas, há uma só: o estágio
+  <code>$facet</code> executa várias sub-pipelines sobre a mesma entrada e devolve um único documento com todos os
+  resultados (Figura 5).
+</p>
+<figure>
+  <img src="../figuras/facet.svg" alt="$facet com oito sub-pipelines" />
+  <figcaption><b>Figura 5.</b> A coleção é lida uma vez; cada sub-pipeline produz um ranking.</figcaption>
+</figure>
+<pre><code>db.transacoes.aggregate([ { $facet: {
+  mais_enviaram: [
+    { $group: { _id: <span class="s">"$origem"</span>, qtd: { $sum: 1 }, total_centavos: { $sum: <span class="s">"$valor_centavos"</span> } } },
+    { $sort: { total_centavos: -1, _id: 1 } },
+    { $limit: 10 },
+    { $lookup: { from: <span class="s">"contas"</span>, localField: <span class="s">"_id"</span>, foreignField: <span class="s">"_id"</span>, as: <span class="s">"c"</span> } },
+    { $project: { _id: 0, conta: <span class="s">"$_id"</span>, titular: { $first: <span class="s">"$c.titular"</span> }, total_centavos: 1, qtd: 1 } }
+  ],
+  por_tipo: [
+    <span class="c">// agrupa por conta antes de juntar com contas: 500 lookups em vez de 4.141</span>
+    { $group: { _id: <span class="s">"$origem"</span>, qtd: { $sum: 1 }, total_centavos: { $sum: <span class="s">"$valor_centavos"</span> } } },
+    { $lookup: { from: <span class="s">"contas"</span>, localField: <span class="s">"_id"</span>, foreignField: <span class="s">"_id"</span>, as: <span class="s">"c"</span> } },
+    { $group: { _id: { $first: <span class="s">"$c.tipo"</span> }, qtd: { $sum: <span class="s">"$qtd"</span> }, total_centavos: { $sum: <span class="s">"$total_centavos"</span> } } }
+  ],
+  por_semana: [
+    { $group: { _id: { $dateTrunc: { date: <span class="s">"$data"</span>, unit: <span class="s">"week"</span>, startOfWeek: <span class="s">"monday"</span> } }, … } },
+    { $sort: { _id: 1 } }
+  ],
+  <span class="c">// resumo, por_canal, mais_receberam, mais_movimentaram, por_pais_destino …</span>
+} } ])</code></pre>
+<div class="nota"><p>
+  <b>Agrupar antes de juntar.</b> A primeira versão de <code>por_tipo</code> fazia o <code>$lookup</code> para cada
+  uma das 4.141 transações e só depois agrupava; a visão geral levava cerca de 650 ms. Agrupando primeiro por conta
+  (no máximo 500 grupos) e juntando depois, o resultado é idêntico e o tempo caiu para cerca de 100 ms.
+</p></div>
+
+<h2>7.1 O que os dados mostram</h2>
+<div class="destaques">
+  <div><b>4.141</b><span>transações</span></div>
+  <div><b>R$ 8,45 mi</b><span>volume total</span></div>
+  <div><b>R$ 2.040,56</b><span>valor médio</span></div>
+  <div><b>90 dias</b><span>01/01 a 31/03/2026</span></div>
+</div>
+<div class="duas-colunas">
+<table>
+  <caption>Por canal.</caption>
+  <tr><th>Canal</th><th class="num">Transações</th><th class="num">Volume</th><th class="num">Média</th></tr>
+  <tr><td>PIX</td><td class="num">2.267</td><td class="num">R$ 4.238.541,81</td><td class="num">R$ 1.869,67</td></tr>
+  <tr><td>TED</td><td class="num">854</td><td class="num">R$ 3.402.425,48</td><td class="num">R$ 3.984,10</td></tr>
+  <tr><td>Dinheiro</td><td class="num">432</td><td class="num">R$ 507.775,62</td><td class="num">R$ 1.175,41</td></tr>
+  <tr><td>Boleto</td><td class="num">588</td><td class="num">R$ 301.204,51</td><td class="num">R$ 512,25</td></tr>
+</table>
+<table>
+  <caption>Por tipo do titular de origem.</caption>
+  <tr><th>Tipo</th><th class="num">Transações</th><th class="num">Volume</th></tr>
+  <tr><td>Pessoa física</td><td class="num">3.157</td><td class="num">R$ 7.646.322,63</td></tr>
+  <tr><td>Pessoa jurídica</td><td class="num">984</td><td class="num">R$ 803.624,79</td></tr>
+</table>
+</div>
+<p>
+  O ranking de quem mais movimentou é liderado por <code>C-0149</code> (R$ 861.832,09 em 12 transações), seguido por
+  <code>C-0480</code>, <code>C-0384</code>, <code>C-0493</code> e <code>C-0447</code>: são as contas de passagem e da
+  cadeia de camadas plantadas. Um ranking simples, sem nenhuma lógica de grafo, já aponta para elas, porque
+  concentram muito valor em poucas transações. A Figura 9 (seção 12) mostra a tela.
+</p>
+</section>
+
+<!-- ============================================================== 8 -->
+<section class="capitulo">
+<h1>8. Índices e desempenho</h1>
+<p>Os índices são criados de forma idempotente na inicialização da API e pelo gerador de dados:</p>
+<pre><code>db.transacoes.createIndex({ origem: 1, data: 1 })      <span class="c">// $graphLookup para frente, extrato</span>
+db.transacoes.createIndex({ destino: 1, data: 1 })     <span class="c">// $graphLookup para trás (Origem)</span>
+db.transacoes.createIndex({ data: 1 })
+db.transacoes.createIndex({ valor_centavos: 1 })       <span class="c">// fracionamento e ciclos</span>
+db.contas.createIndex({ titular: <span class="s">"text"</span> }, { default_language: <span class="s">"portuguese"</span> })
+db.casos.createIndex({ status: 1, criado_em: -1 })     <span class="c">// lista de casos filtrada por status</span></code></pre>
+<p>
+  O <code>$graphLookup</code> faz, a cada salto e para cada conta da fronteira, uma busca
+  <code>{origem: &lt;conta&gt;}</code>. O <code>explain()</code> do estágio não detalha essas buscas internas, então a
+  API mede à parte a busca de um salto, com o índice e forçando a leitura completa da coleção
+  (<code>hint: {$natural: 1}</code>). A mesma comparação é feita entre a busca por expressão regular e a busca textual
+  no nome do titular (Figura 6).
+</p>
+<pre><code>db.transacoes.find({ origem: <span class="s">"C-0096"</span> }).explain(<span class="s">"executionStats"</span>)   <span class="c">// IXSCAN</span>
+db.transacoes.find({ origem: <span class="s">"C-0096"</span> })
+  .hint({ $natural: 1 }).explain(<span class="s">"executionStats"</span>)   <span class="c">// COLLSCAN</span>
+db.contas.find({ titular: { $regex: <span class="s">"silva"</span>, $options: <span class="s">"i"</span> } }).explain(<span class="s">"executionStats"</span>)
+db.contas.find({ $text: { $search: <span class="s">"silva"</span> } }).explain(<span class="s">"executionStats"</span>)</code></pre>
+<figure>
+  <img src="../figuras/indices.svg" alt="Documentos examinados com e sem índice" />
+  <figcaption><b>Figura 6.</b> Documentos examinados, segundo <code>totalDocsExamined</code> do <code>explain()</code>.</figcaption>
+</figure>
+<p>
+  Com o índice, cada salto lê só as 4 transações que interessam; sem ele, lê as 4.141. Numa cadeia de 5 saltos, com
+  várias contas na fronteira, a diferença se multiplica. A expressão regular sem âncora no início não aproveita
+  índice e lê as 500 contas, devolvendo 19. A busca <code>$text</code> usa o índice de texto e examina só as 31 que
+  casam. As duas buscas não devolvem o mesmo conjunto: a expressão regular procura um trecho de texto, enquanto a
+  busca textual procura palavras inteiras reduzidas ao radical do português, por isso os resultados diferem.
+</p>
+</section>
+
+<!-- ============================================================== 9 -->
+<section class="capitulo">
+<h1>9. Escrita: CRUD</h1>
+<p>
+  Além de consultar, a interface escreve no banco: cadastra e edita contas, transfere dinheiro, estorna transferências
+  e guarda achados como casos. As rotas ficam em <code>backend/app/crud/</code>, e cada operação usa um comando
+  diferente do MongoDB.
+</p>
+<table>
+  <tr><th>Operação</th><th>Rota</th><th>Comando do MongoDB</th></tr>
+  <tr><td>Criar conta</td><td><code>POST /api/contas</code></td><td><code>insert_one</code> (o id é o próximo da sequência <code>C-NNNN</code>)</td></tr>
+  <tr><td>Ler conta, totais e extrato</td><td><code>GET /api/contas/{id}</code></td><td><code>find_one</code>; <code>aggregate</code> com <code>$group</code> e <code>$cond</code>; <code>find</code> com <code>$or</code>, ordenado, limite 20</td></tr>
+  <tr><td>Buscar contas</td><td><code>GET /api/contas?q=&amp;modo=</code></td><td><code>find</code> com <code>$regex</code> ou com <code>$text</code> ordenado por <code>textScore</code></td></tr>
+  <tr><td>Editar titular, status ou nota</td><td><code>PATCH /api/contas/{id}</code></td><td><code>find_one_and_update</code> com <code>$set</code> e <code>$push</code></td></tr>
+  <tr><td>Mudar o status de várias contas</td><td><code>PATCH /api/contas</code></td><td><code>update_many</code> com filtro <code>$in</code></td></tr>
+  <tr><td>Excluir conta</td><td><code>DELETE /api/contas/{id}</code></td><td><code>count_documents</code> e <code>delete_one</code></td></tr>
+  <tr><td>Transferir</td><td><code>POST /api/transacoes</code></td><td>transação: 2 × <code>update_one</code> com <code>$inc</code> e <code>insert_one</code></td></tr>
+  <tr><td>Estornar</td><td><code>DELETE /api/transacoes/{id}</code></td><td>transação: <code>find_one_and_delete</code> e 2 × <code>update_one</code> com <code>$inc</code></td></tr>
+  <tr><td>Criar caso</td><td><code>POST /api/casos</code></td><td><code>aggregate</code> (soma o valor) e <code>insert_one</code></td></tr>
+  <tr><td>Listar casos</td><td><code>GET /api/casos</code></td><td><code>aggregate</code> com <code>$match</code>, <code>$sort</code>, <code>$limit</code> e <code>$size</code></td></tr>
+  <tr><td>Abrir caso</td><td><code>GET /api/casos/{id}</code></td><td><code>aggregate</code> com dois <code>$lookup</code></td></tr>
+  <tr><td>Editar caso</td><td><code>PATCH /api/casos/{id}</code></td><td><code>find_one_and_update</code> com <code>$set</code> e <code>$push</code></td></tr>
+  <tr><td>Excluir caso</td><td><code>DELETE /api/casos/{id}</code></td><td><code>delete_one</code></td></tr>
+</table>
+
+<h2>9.1 Operadores de atualização</h2>
+<p>
+  Uma nota é acrescentada ao array embutido com <code>$push</code>, junto com a mudança de status, numa única operação
+  atômica sobre o documento. <code>find_one_and_update</code> devolve o documento já alterado, poupando uma segunda
+  leitura.
+</p>
+<pre><code>db.contas.findOneAndUpdate(
+  { _id: <span class="s">"C-0149"</span> },
+  { $set:  { status: <span class="s">"em_observacao"</span> },
+    $push: { notas: { texto: <span class="s">"Repassa 95% do que recebe no mesmo dia"</span>, em: new Date() } } },
+  { returnDocument: <span class="s">"after"</span> }
+)
+
+<span class="c">// "Colocar contas em observação": todas as contas de um achado de uma vez</span>
+db.contas.updateMany({ _id: { $in: [<span class="s">"C-0020"</span>, <span class="s">"C-0005"</span>, <span class="s">"C-0153"</span>] } }, { $set: { status: <span class="s">"em_observacao"</span> } })</code></pre>
+
+<h2>9.2 Casos: documento embutido e <code>$lookup</code></h2>
+<p>
+  Um caso guarda as referências das contas e transações do achado e o array de notas. Para exibi-lo, a API junta os
+  documentos referenciados com <code>$lookup</code>, o equivalente a um <i>join</i>. A pipeline é mostrada na própria
+  tela do caso.
+</p>
+<pre><code>db.casos.aggregate([
+  { $match: { _id: ObjectId(<span class="s">"…"</span>) } },
+  { $lookup: { from: <span class="s">"contas"</span>,     localField: <span class="s">"contas"</span>,     foreignField: <span class="s">"_id"</span>, as: <span class="s">"contas_info"</span> } },
+  { $lookup: { from: <span class="s">"transacoes"</span>, localField: <span class="s">"transacoes"</span>, foreignField: <span class="s">"_id"</span>, as: <span class="s">"transacoes_info"</span> } }
+])</code></pre>
+<p>
+  A lista de casos não precisa desse <i>join</i>: mostra só a quantidade de contas e transações de cada caso, calculada
+  com <code>$size</code> sobre os arrays.
+</p>
+
+<h2>9.3 Erros</h2>
+<table>
+  <tr><th>Código</th><th>Quando</th></tr>
+  <tr><td>404</td><td>Conta, transação ou caso inexistente</td></tr>
+  <tr><td>409</td><td>Saldo insuficiente, conta bloqueada, exclusão de conta que tem transações, estorno sem saldo no destino</td></tr>
+  <tr><td>422</td><td>Entrada inválida: origem igual ao destino, valor menor que 1 centavo, campo fora dos limites</td></tr>
+</table>
+<p>
+  A exclusão de conta merece destaque. Como o MongoDB não tem chave estrangeira, apagar uma conta que aparece em
+  transações deixaria arestas órfãs no grafo. A API conta as transações da conta e, se houver alguma, responde 409:
+  <i>"A conta tem N transações. O MongoDB não tem chave estrangeira: a API impede a exclusão para não deixar transações
+  órfãs."</i>
+</p>
+</section>
+
+<!-- ============================================================== 10 -->
+<section class="capitulo">
+<h1>10. Transações multi-documento</h1>
+<p>
+  Uma transferência altera três documentos: debita a conta de origem, credita a de destino e grava a transação. Se o
+  crédito falhasse depois do débito, o dinheiro sumiria. Por isso os três passos rodam numa <b>transação
+  multi-documento</b>: ou todos acontecem, ou nenhum (Figura 7).
+</p>
+<figure>
+  <img src="../figuras/transacao.svg" alt="Transferência como transação" />
+  <figcaption><b>Figura 7.</b> Os três passos de uma transferência dentro de <code>with_transaction</code>. Qualquer falha desfaz o que já foi feito.</figcaption>
+</figure>
+<p>
+  A regra de negócio está no <b>filtro</b> do primeiro <code>update_one</code>: a conta só é debitada se não estiver
+  bloqueada e se tiver saldo suficiente. Se o filtro não casa com nenhum documento, a API descobre o motivo (conta
+  inexistente, bloqueada ou sem saldo) e levanta uma exceção dentro da transação, o que a aborta. Verificar o saldo e
+  debitar na mesma operação evita a condição de corrida de ler o saldo e só depois escrever.
+</p>
+<pre><code><span class="k">def</span> passos(sessao):
+    debito = b.contas.update_one(
+        {<span class="s">"_id"</span>: origem, <span class="s">"status"</span>: {<span class="s">"$ne"</span>: <span class="s">"bloqueada"</span>}, <span class="s">"saldo_centavos"</span>: {<span class="s">"$gte"</span>: valor}},
+        {<span class="s">"$inc"</span>: {<span class="s">"saldo_centavos"</span>: -valor}},
+        session=sessao,
+    )
+    <span class="k">if</span> debito.matched_count == 0:
+        <span class="k">raise</span> _falha_conta(origem, <span class="s">"origem"</span>, sessao)      <span class="c"># 404 ou 409: aborta a transação</span>
+    credito = b.contas.update_one(
+        {<span class="s">"_id"</span>: destino, <span class="s">"status"</span>: {<span class="s">"$ne"</span>: <span class="s">"bloqueada"</span>}},
+        {<span class="s">"$inc"</span>: {<span class="s">"saldo_centavos"</span>: valor}},
+        session=sessao,
+    )
+    <span class="k">if</span> credito.matched_count == 0:
+        <span class="k">raise</span> _falha_conta(destino, <span class="s">"destino"</span>, sessao)    <span class="c"># o débito acima é desfeito</span>
+    b.transacoes.insert_one(doc, session=sessao)
+    <span class="k">return</span> doc
+
+<span class="k">with</span> cliente.start_session() <span class="k">as</span> sessao:
+    criada = sessao.with_transaction(passos)                  <span class="c"># commit, ou abort na exceção</span></code></pre>
+<p>
+  O estorno é o caminho inverso, também numa transação: <code>find_one_and_delete</code> remove a transferência,
+  o destino é debitado (se tiver saldo; senão a resposta é 409 e a transferência volta a existir com o abort) e a
+  origem é creditada.
+</p>
+
+<h2>10.1 Por que um replica set</h2>
+<p>
+  O MongoDB só aceita transações multi-documento em <i>replica set</i> ou em cluster com <i>shards</i>, porque elas
+  dependem do registro de operações (<i>oplog</i>) e das sessões lógicas. Para a demonstração basta um replica set de
+  um único nó. O <code>docker-compose.yml</code> sobe o servidor com <code>--replSet rs0</code>, e o próprio
+  <i>healthcheck</i> inicia o replica set na primeira vez:
+</p>
+<pre><code>services:
+  mongo:
+    image: mongo:7
+    command: [<span class="s">"--replSet"</span>, <span class="s">"rs0"</span>, <span class="s">"--bind_ip_all"</span>]
+    healthcheck:
+      test: [<span class="s">"CMD"</span>, <span class="s">"mongosh"</span>, <span class="s">"--quiet"</span>, <span class="s">"--eval"</span>,
+             <span class="s">"try { rs.status().ok } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'localhost:27017'}]}).ok }"</span>]</code></pre>
+<p>
+  A aplicação se conecta com <code>mongodb://localhost:27017/?directConnection=true</code>, para falar direto com o nó
+  em vez de seguir o endereço que o replica set anuncia. Se a API encontrar um servidor sem replica set, executa os
+  mesmos passos em sequência, desfaz manualmente o que for possível em caso de falha e informa
+  <code>"atomica": false</code> na resposta.
+</p>
+<div class="nota"><p>
+  <b>Teste de atomicidade.</b> Um dos testes automatizados transfere de uma conta existente para uma inexistente. O
+  débito na origem acontece, o crédito falha e a transação é abortada. O teste confirma que a resposta é 404 e que o
+  saldo da origem ficou exatamente como estava.
+</p></div>
+</section>
+
+<!-- ============================================================== 11 -->
+<section class="capitulo">
+<h1>11. Validação de esquema</h1>
+<p>
+  O MongoDB não exige esquema, mas permite declarar um validador por coleção. Cada coleção do projeto tem um, criado
+  por <code>backend/app/db.py</code> com <code>validationLevel: "strict"</code> (vale para inserções e atualizações) e
+  <code>validationAction: "error"</code> (o documento inválido é recusado). A API já valida a entrada com Pydantic; o
+  validador é a segunda barreira, que vale também para quem escreve no banco por outro caminho.
+</p>
+<pre><code>db.createCollection(<span class="s">"transacoes"</span>, {
+  validator: {
+    $jsonSchema: {
+      bsonType: <span class="s">"object"</span>,
+      required: [<span class="s">"origem"</span>, <span class="s">"destino"</span>, <span class="s">"valor_centavos"</span>, <span class="s">"data"</span>, <span class="s">"canal"</span>],
+      properties: {
+        origem:         { bsonType: <span class="s">"string"</span>, minLength: 1, maxLength: 32 },
+        destino:        { bsonType: <span class="s">"string"</span>, minLength: 1, maxLength: 32 },
+        valor_centavos: { bsonType: [<span class="s">"int"</span>, <span class="s">"long"</span>], minimum: 1 },
+        data:           { bsonType: <span class="s">"date"</span> },
+        canal:          { enum: [<span class="s">"PIX"</span>, <span class="s">"TED"</span>, <span class="s">"BOLETO"</span>, <span class="s">"DINHEIRO"</span>] }
+      }
+    },
+    $expr: { $ne: [<span class="s">"$origem"</span>, <span class="s">"$destino"</span>] }      <span class="c">// sem autotransferência</span>
+  },
+  validationLevel: <span class="s">"strict"</span>,
+  validationAction: <span class="s">"error"</span>
+})</code></pre>
+<p>
+  O <code>$jsonSchema</code> descreve cada campo isoladamente e não consegue comparar um campo com outro. A regra
+  "origem diferente do destino" vai num <code>$expr</code> ao lado do esquema. Uma inserção que viola o validador
+  falha com o erro 121 (<i>Document failed validation</i>):
+</p>
+<pre><code>db.transacoes.insertOne({ origem: <span class="s">"C-0001"</span>, destino: <span class="s">"C-0001"</span>, valor_centavos: 100,
+                          data: new Date(), canal: <span class="s">"PIX"</span> })
+<span class="c">// MongoServerError: Document failed validation   (code: 121)</span></code></pre>
+<table>
+  <tr><th>Coleção</th><th>Regras principais</th></tr>
+  <tr><td><code>contas</code></td><td><code>saldo_centavos</code> inteiro ≥ 0; <code>tipo</code> em PF/PJ; <code>status</code> em ativa/em_observacao/bloqueada; <code>pais</code> com duas letras maiúsculas; notas com texto de 1 a 500 caracteres</td></tr>
+  <tr><td><code>transacoes</code></td><td><code>valor_centavos</code> inteiro ≥ 1; <code>canal</code> em PIX/TED/BOLETO/DINHEIRO; origem ≠ destino</td></tr>
+  <tr><td><code>casos</code></td><td><code>padrao</code> em camadas/origem/ciclo/fracionamento/ponte/outro; <code>status</code> em aberto/em_analise/arquivado; ao menos uma conta</td></tr>
+</table>
+<p>
+  Com o saldo validado como inteiro não negativo, o banco garante sozinho que nenhuma sequência de operações deixa uma
+  conta com saldo negativo, mesmo que uma regra da API tenha falhado.
+</p>
+</section>
+
+<!-- ============================================================== 12 -->
+<section class="capitulo nova-pagina">
+<h1>12. A interface</h1>
+<p>
+  A interface tem oito abas, organizadas em dois grupos: <i>Investigar</i>, com as cinco perguntas ao grafo, e <i>Base de dados</i>, com a visão geral, as contas e os casos. As cinco primeiras desenham o grafo e o revelam salto a salto: círculos são pessoas
+  físicas, quadrados são empresas, o tamanho do vértice indica quanto dinheiro passou pela conta e a cor indica o salto
+  em que ela foi alcançada. O painel à direita mostra a pipeline executada, o resultado, o tempo e o botão
+  <i>Ver explain()</i>. Um duplo clique numa conta rastreia a partir dela. Com o grafo ainda vazio, o botão <i>Ver um exemplo</i> preenche os parâmetros de um caso plantado e executa a consulta.
+</p>
+<figure>
+  <img class="tela" src="../ciclos.png" alt="Ciclos" />
+  <figcaption><b>Figura 8.</b> Aba Ciclos: três ciclos encontrados; o selecionado aparece colorido, salto a salto.</figcaption>
+</figure>
+<figure>
+  <img class="tela" src="../visao-geral.png" alt="Visão geral" />
+  <figcaption><b>Figura 9.</b> Visão geral: totais e rankings calculados por um único <code>$facet</code>.</figcaption>
+</figure>
+<figure>
+  <img class="tela" src="../rastrear.png" alt="Rastrear" />
+  <figcaption><b>Figura 10.</b> Rastrear a partir de <code>C-0096</code>: a cadeia de camadas, com a pipeline executada ao lado.</figcaption>
+</figure>
+<figure>
+  <img class="tela" src="../contas.png" alt="Contas" />
+  <figcaption><b>Figura 11.</b> Aba Contas: ficha de <code>C-0149</code> com saldo, totais, status e notas, ao lado dos formulários de nova conta e de transferência.</figcaption>
+</figure>
+<figure>
+  <img class="tela" src="../casos.png" alt="Casos" />
+  <figcaption><b>Figura 12.</b> Aba Casos: um ciclo salvo, em análise, com as notas do investigador; as contas e transações do caso são trazidas pelo <code>$lookup</code>.</figcaption>
+</figure>
+<p>
+  Nas abas de grafo, o painel de detalhes oferece <i>Salvar como caso</i>, que leva o achado selecionado para a aba
+  Casos, e <i>Colocar contas em observação</i>, que muda o status de todas as contas do achado com um
+  <code>update_many</code>. A aba Contas mostra se a última transferência foi atômica e permite comparar, com o
+  <code>explain()</code>, a busca por expressão regular e a busca textual.
+</p>
+</section>
+
+<!-- ============================================================== 13 -->
+<section class="capitulo">
+<h1>13. Verificação e testes</h1>
+<p>
+  O projeto é verificado em duas frentes. O <b>gabarito</b> confere, sobre os dados de demonstração, se cada caso
+  plantado é encontrado. Os <b>testes automatizados</b> (78, com pytest) rodam contra um MongoDB real, num banco
+  separado (<code>lavagem_test</code>) com um mini-grafo escrito à mão em que cada esquema aparece uma vez.
+</p>
+<table>
+  <tr><th>Arquivo</th><th class="num">Testes</th><th>O que cobre</th></tr>
+  <tr><td><code>test_consultas.py</code></td><td class="num">23*</td><td>As cinco consultas, a API, parâmetros inválidos (422) e o <code>explain()</code></td></tr>
+  <tr><td><code>test_crud_contas.py</code></td><td class="num">17</td><td>CRUD de contas, transferência, estorno, atomicidade, fallback sem replica set</td></tr>
+  <tr><td><code>test_casos.py</code></td><td class="num">7</td><td>CRUD de casos, <code>$lookup</code>, validações</td></tr>
+  <tr><td><code>test_visao_geral.py</code></td><td class="num">6</td><td>Valores do <code>$facet</code>, busca textual e comparação no <code>explain()</code></td></tr>
+  <tr><td><code>test_banco.py</code></td><td class="num">6</td><td>Validadores (erro 121), índices, idempotência, suporte a transações</td></tr>
+</table>
+<p class="legenda-codigo">* Funções de teste; algumas são parametrizadas e geram vários casos, somando 78 execuções.</p>
+<p>
+  Os testes que escrevem no banco restauram o estado original ao terminar, para não interferir nos testes de leitura,
+  que esperam exatamente 10 contas e 23 transações.
+</p>
+<pre><code>uv run pytest                                          <span class="c"># 78 passed</span>
+uv run python backend/scripts/verificar_gabarito.py    <span class="c"># RESULTADO: OK, tudo o que foi plantado foi encontrado</span></code></pre>
+</section>
+
+<!-- ============================================================== 14 -->
+<section class="capitulo">
+<h1>14. Limitações e trabalhos futuros</h1>
+<h2>14.1 Limites do <code>$graphLookup</code></h2>
+<ul>
+  <li><b>Devolve arestas alcançadas, não caminhos.</b> Nos ciclos, o caminho é remontado em Python (seção 6.3).</li>
+  <li><b>Não conhece a ordem no tempo.</b> O <code>restrictSearchWithMatch</code> não compara a data de uma aresta com a
+    da anterior. No Rastrear, "alcançável" não significa "o dinheiro passou por ali depois".</li>
+  <li><b>Tem limite de memória.</b> O estágio usa até 100 MB e não recorre ao disco, o que restringe o tamanho do
+    grafo explorado numa consulta.</li>
+  <li><b>O <code>explain()</code> não detalha as buscas internas.</b> Por isso a busca de um salto é medida à parte
+    (seção 8).</li>
+</ul>
+<h2>14.2 Outros limites</h2>
+<ul>
+  <li><b>Varredura de ciclos.</b> Com valor mínimo baixo, quase toda conta vira candidata: com R$ 0 são 244 candidatas e
+    cerca de 9 s; com o padrão de R$ 50 mil, 12 candidatas e poucos milissegundos. A API exige ao menos R$ 1.000 na
+    varredura.</li>
+  <li><b>Janelas fixas.</b> Fracionamento agrupa por dia e Pontes por blocos de horas alinhados ao relógio. Um esquema
+    que atravessa a meia-noite fica dividido.</li>
+  <li><b>Dados sintéticos.</b> Os resultados dependem do que foi plantado. Em dados reais, os limiares precisariam ser
+    calibrados.</li>
+  <li><b>Usuário único.</b> Não há autenticação nem controle de acesso; o foco é o banco de dados.</li>
+</ul>
+<h2>14.3 Trabalhos futuros</h2>
+<ul>
+  <li>Fazer as mesmas perguntas num banco de grafos (Neo4j, com Cypher) e comparar expressividade e desempenho.</li>
+  <li>Usar <i>change streams</i>, também disponíveis no replica set, para recalcular sinais a cada nova transferência.</li>
+  <li>Janelas deslizantes com <code>$setWindowFields</code> no fracionamento e nas pontes.</li>
+</ul>
+</section>
+
+<!-- ============================================================== 15 -->
+<section class="capitulo">
+<h1>15. Conclusão</h1>
+<p>
+  O projeto mostrou que o MongoDB, mesmo sem ser um banco de grafos, responde perguntas de relacionamento com o
+  <code>$graphLookup</code>, desde que o modelo de dados seja pensado para isso (transações como lista de arestas) e que
+  os campos percorridos tenham índice. Para as perguntas que não são recursivas, o <i>framework</i> de agregação cobre
+  o necessário: <code>$group</code> com <code>$dateTrunc</code> para janelas de tempo, <code>$unionWith</code> para
+  comparar entradas e saídas, <code>$facet</code> para calcular vários rankings numa só leitura e <code>$lookup</code>
+  para juntar coleções.
+</p>
+<p>
+  Do lado da escrita, o projeto exercitou o CRUD completo e três recursos que trazem ao MongoDB garantias associadas a
+  bancos relacionais: a <b>validação de esquema</b>, que recusa documentos fora das regras; as <b>transações
+  multi-documento</b>, que tornam a transferência atômica; e o cuidado explícito com a <b>integridade referencial</b>,
+  que o banco não oferece e a aplicação precisa garantir.
+</p>
+<p>
+  Por fim, o resultado da visão geral ilustra o objetivo da disciplina de entender o negócio a partir dos dados: um
+  ranking simples, calculado em uma agregação, já aponta para as mesmas contas que as consultas de grafo identificam
+  como suspeitas.
+</p>
+</section>
+
+<!-- ============================================================== A -->
+<section class="capitulo">
+<h1>Apêndice A. Como executar</h1>
+<p>São necessários Docker (para o MongoDB) e uv (para o Python 3.12).</p>
+<pre><code>docker compose up -d                                  <span class="c"># MongoDB 7 como replica set de um nó</span>
+uv sync                                               <span class="c"># dependências</span>
+uv run python backend/scripts/gerar_dados.py          <span class="c"># cria os dados (menos de 1 s)</span>
+uv run python backend/scripts/verificar_gabarito.py   <span class="c"># confere os casos plantados</span>
+uv run uvicorn app.main:app --app-dir backend         <span class="c"># http://localhost:8000</span></code></pre>
+<p>Roteiro sugerido para uma demonstração:</p>
+<ol>
+  <li><b>Rastrear</b> <code>C-0096</code> com 5 saltos e acompanhar a cadeia aparecer; abrir <i>Ver explain()</i> e
+    comparar 4 com 4.141 documentos examinados.</li>
+  <li><b>Ciclos</b>, <b>Fracionamento</b> e <b>Pontes</b> com os valores padrão.</li>
+  <li><b>Visão geral</b>: notar que as contas dos esquemas lideram os rankings.</li>
+  <li><b>Contas</b>: abrir <code>C-0149</code> e transferir mais do que o saldo (409, nada muda); depois transferir com
+    saldo e estornar.</li>
+  <li><b>Ciclos</b> de novo: <i>Salvar como caso</i>, abrir o caso na aba <b>Casos</b>, mudar o status e acrescentar
+    uma nota.</li>
+  <li><b>Contas</b>: buscar <code>silva</code> e usar <i>Comparar no explain()</i>.</li>
+</ol>
+<p>
+  Os passos de escrita alteram os dados de demonstração. Para restaurá-los, basta rodar <code>gerar_dados.py</code>
+  novamente.
+</p>
+<p>Este documento é gerado a partir de <code>docs/relatorio/relatorio.html</code> com o Microsoft Edge (ou Chrome) em modo headless:</p>
+<pre><code><span class="s">"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"</span> --headless --no-pdf-header-footer ^
+  --print-to-pdf=docs\relatorio\relatorio.pdf docs\relatorio\relatorio.html</code></pre>
+</section>
+
+</body>
+</html>

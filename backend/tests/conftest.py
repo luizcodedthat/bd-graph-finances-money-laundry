@@ -13,6 +13,7 @@ Totais: 10 contas, 23 transações.
 
 from __future__ import annotations
 
+import copy
 from datetime import UTC, datetime
 
 import pytest
@@ -46,6 +47,9 @@ CONTAS = [
         "tipo": "PJ" if c in "DJ" else "PF",
         "pais": "BR",
         "aberta_em": datetime(2020, 1, 1, tzinfo=UTC),
+        "saldo_centavos": 10_000_000,  # R$ 100 mil
+        "status": "ativa",
+        "notas": [],
     }
     for c in "ABCDEFGHIJ"
 ]
@@ -78,12 +82,22 @@ assert len(CONTAS) == 10 and len(TRANSACOES) == 23
 def banco():
     b = db.usar_banco(BANCO_TESTE)
     b.client.drop_database(BANCO_TESTE)
-    b[db.CONTAS].insert_many(CONTAS)
-    b[db.TRANSACOES].insert_many(TRANSACOES)
-    db.criar_indices(b)
+    db.preparar_banco(b)
+    b[db.CONTAS].insert_many(copy.deepcopy(CONTAS))
+    b[db.TRANSACOES].insert_many(copy.deepcopy(TRANSACOES))
     yield b
     b.client.drop_database(BANCO_TESTE)
     db.usar_banco(db.MONGO_DB)
+
+
+@pytest.fixture
+def banco_mutavel(banco):
+    """Banco para testes que escrevem: ao final, restaura as 10 contas e 23 transações."""
+    yield banco
+    for nome in (db.CONTAS, db.TRANSACOES, db.CASOS):
+        banco[nome].delete_many({})
+    banco[db.CONTAS].insert_many(copy.deepcopy(CONTAS))
+    banco[db.TRANSACOES].insert_many(copy.deepcopy(TRANSACOES))
 
 
 @pytest.fixture(scope="session")

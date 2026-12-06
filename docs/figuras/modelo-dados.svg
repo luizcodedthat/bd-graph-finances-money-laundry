@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 375" width="960" height="375" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Modelo de dados: coleções, referências e arrays embutidos">
+<title>Modelo de dados: coleções, referências e arrays embutidos</title>
+<defs>
+  <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker>
+  <marker id="seta-cinza" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker>
+  <marker id="seta-azul" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+  <marker id="seta-verde" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker>
+  <marker id="seta-vermelha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="959" height="374" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+<rect x="30" y="40" width="270" height="220" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+<rect x="30" y="40" width="270" height="34" rx="8" fill="#2563eb"/>
+<rect x="30" y="60" width="270" height="14" fill="#2563eb"/>
+<text x="44" y="63" font-size="14" fill="#ffffff" font-weight="700" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">contas</text>
+<text x="44" y="96" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">_id</text>
+<text x="288" y="96" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">"C-0042"</text>
+<text x="44" y="118" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">titular</text>
+<text x="288" y="118" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">texto</text>
+<text x="44" y="140" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">tipo</text>
+<text x="288" y="140" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">PF | PJ</text>
+<text x="44" y="162" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">pais</text>
+<text x="288" y="162" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">"BR"</text>
+<text x="44" y="184" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">aberta_em</text>
+<text x="288" y="184" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">Date</text>
+<text x="44" y="206" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">saldo_centavos</text>
+<text x="288" y="206" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">inteiro ≥ 0</text>
+<text x="44" y="228" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">status</text>
+<text x="288" y="228" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">ativa | …</text>
+<rect x="38" y="235" width="254" height="21" rx="4" fill="#fff7ed" stroke="#fdba74" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="44" y="250" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">notas[ ]</text>
+<text x="288" y="250" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">{texto, em}</text>
+<rect x="345" y="40" width="270" height="176" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+<rect x="345" y="40" width="270" height="34" rx="8" fill="#7c3aed"/>
+<rect x="345" y="60" width="270" height="14" fill="#7c3aed"/>
+<text x="359" y="63" font-size="14" fill="#ffffff" font-weight="700" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">transacoes</text>
+<text x="359" y="96" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">_id</text>
+<text x="603" y="96" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">ObjectId</text>
+<text x="359" y="118" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">origem</text>
+<text x="603" y="118" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">→ contas</text>
+<text x="359" y="140" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">destino</text>
+<text x="603" y="140" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">→ contas</text>
+<text x="359" y="162" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">valor_centavos</text>
+<text x="603" y="162" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">inteiro ≥ 1</text>
+<text x="359" y="184" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">data</text>
+<text x="603" y="184" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">Date</text>
+<text x="359" y="206" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">canal</text>
+<text x="603" y="206" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">PIX | TED | …</text>
+<rect x="660" y="40" width="270" height="220" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.5"/>
+<rect x="660" y="40" width="270" height="34" rx="8" fill="#15803d"/>
+<rect x="660" y="60" width="270" height="14" fill="#15803d"/>
+<text x="674" y="63" font-size="14" fill="#ffffff" font-weight="700" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">casos</text>
+<text x="674" y="96" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">_id</text>
+<text x="918" y="96" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">ObjectId</text>
+<text x="674" y="118" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">titulo</text>
+<text x="918" y="118" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">texto</text>
+<text x="674" y="140" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">padrao / status</text>
+<text x="918" y="140" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">enum</text>
+<text x="674" y="162" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">contas[ ]</text>
+<text x="918" y="162" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">→ contas</text>
+<text x="674" y="184" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">transacoes[ ]</text>
+<text x="918" y="184" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">→ transacoes</text>
+<text x="674" y="206" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">valor_total_centavos</text>
+<text x="918" y="206" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">inteiro</text>
+<rect x="668" y="213" width="254" height="21" rx="4" fill="#fff7ed" stroke="#fdba74" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="674" y="228" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">notas[ ]</text>
+<text x="918" y="228" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">{texto, em}</text>
+<text x="674" y="250" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">criado_em</text>
+<text x="918" y="250" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">Date</text>
+<rect x="345" y="268" width="270" height="66" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.5"/>
+<rect x="345" y="268" width="270" height="34" rx="8" fill="#6b7280"/>
+<rect x="345" y="288" width="270" height="14" fill="#6b7280"/>
+<text x="359" y="291" font-size="14" fill="#ffffff" font-weight="700" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">gabarito</text>
+<text x="359" y="324" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">padrao, contas, transacoes</text>
+<text x="603" y="324" font-size="11" fill="#6b7280" font-weight="400" text-anchor="end">só verificação</text>
+<path d="M345,114 C318,114 322,92 300,92" fill="none" stroke="#2563eb" stroke-width="1.8" marker-end="url(#seta-azul)"/>
+<path d="M345,136 C318,136 322,98 300,98" fill="none" stroke="#2563eb" stroke-width="1.8" marker-end="url(#seta-azul)"/>
+<path d="M660,180 C636,180 640,92 615,92" fill="none" stroke="#2563eb" stroke-width="1.8" marker-end="url(#seta-azul)"/>
+<path d="M660,158 C640,158 645,18 480,18 C320,18 165,18 165,38" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="1 0" marker-end="url(#seta-azul)"/>
+<line x1="660" y1="300" x2="700" y2="300" stroke="#2563eb" stroke-width="1.8" marker-end="url(#seta-azul)"/>
+<text x="710" y="304" font-size="11.5" fill="#1f2937" font-weight="400" text-anchor="start">referência por id (como uma chave estrangeira,</text>
+<text x="710" y="320" font-size="11.5" fill="#1f2937" font-weight="400" text-anchor="start">mas sem verificação pelo banco)</text>
+<rect x="660" y="335" width="40" height="18" rx="4" fill="#fff7ed" stroke="#fdba74" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="710" y="348" font-size="11.5" fill="#1f2937" font-weight="400" text-anchor="start">array embutido no próprio documento</text>
+<text x="30" y="330" font-size="11.5" fill="#6b7280" font-weight="400" text-anchor="start">Valores em centavos inteiros (nunca float).</text>
+<text x="30" y="348" font-size="11.5" fill="#6b7280" font-weight="400" text-anchor="start">Datas como Date do BSON ($dateTrunc precisa disso).</text>
+</svg>

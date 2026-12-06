@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 310" width="960" height="310" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Transferência como transação multi-documento">
+<title>Transferência como transação multi-documento</title>
+<defs>
+  <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker>
+  <marker id="seta-cinza" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker>
+  <marker id="seta-azul" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+  <marker id="seta-verde" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker>
+  <marker id="seta-vermelha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="959" height="309" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+<rect x="20" y="22" width="920" height="168" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="36" y="42" font-size="12" fill="#6b7280" font-weight="600" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">session.with_transaction( … )</text>
+<rect x="40" y="55" width="200" height="122" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="140" y="76" font-size="13" fill="#1f2937" font-weight="700" text-anchor="middle">1. Débito na origem</text>
+<text x="54" y="98" font-size="11" fill="#1f2937" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">update_one(</text>
+<text x="54" y="114" font-size="11" fill="#1f2937" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">{_id: origem,</text>
+<text x="54" y="130" font-size="11" fill="#1f2937" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace"> status ≠ bloqueada,</text>
+<text x="54" y="146" font-size="11" fill="#1f2937" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace"> saldo ≥ valor},</text>
+<text x="54" y="162" font-size="11" fill="#1f2937" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">{$inc: −valor})</text>
+<rect x="270" y="55" width="200" height="122" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="370" y="76" font-size="13" fill="#1f2937" font-weight="700" text-anchor="middle">2. Crédito no destino</text>
+<text x="284" y="98" font-size="11" fill="#1f2937" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">update_one(</text>
+<text x="284" y="114" font-size="11" fill="#1f2937" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">{_id: destino,</text>
+<text x="284" y="130" font-size="11" fill="#1f2937" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace"> status ≠ bloqueada},</text>
+<text x="284" y="146" font-size="11" fill="#1f2937" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">{$inc: +valor})</text>
+<rect x="500" y="55" width="200" height="122" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="600" y="76" font-size="13" fill="#1f2937" font-weight="700" text-anchor="middle">3. Grava a transação</text>
+<text x="514" y="98" font-size="11" fill="#1f2937" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">insert_one({</text>
+<text x="514" y="114" font-size="11" fill="#1f2937" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace"> origem, destino,</text>
+<text x="514" y="130" font-size="11" fill="#1f2937" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace"> valor_centavos,</text>
+<text x="514" y="146" font-size="11" fill="#1f2937" font-weight="400" text-anchor="start" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace"> data, canal})</text>
+<line x1="242" y1="116" x2="268" y2="116" stroke="#2563eb" stroke-width="2" marker-end="url(#seta-azul)"/>
+<line x1="472" y1="116" x2="498" y2="116" stroke="#2563eb" stroke-width="2" marker-end="url(#seta-azul)"/>
+<line x1="702" y1="116" x2="748" y2="116" stroke="#15803d" stroke-width="2" marker-end="url(#seta-verde)"/>
+<rect x="750" y="72" width="170" height="88" rx="8" fill="#dcfce7" stroke="#86efac" stroke-width="1.5"/>
+<text x="835" y="100" font-size="15" fill="#15803d" font-weight="700" text-anchor="middle">commit</text>
+<text x="835" y="121" font-size="11.5" fill="#1f2937" font-weight="400" text-anchor="middle">os três de uma vez</text>
+<text x="835" y="140" font-size="11.5" fill="#6b7280" font-weight="400" text-anchor="middle">201 + saldos novos</text>
+<line x1="140" y1="179" x2="140" y2="230" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#seta-vermelha)" stroke-dasharray="5 4"/>
+<line x1="370" y1="179" x2="370" y2="230" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#seta-vermelha)" stroke-dasharray="5 4"/>
+<text x="155" y="212" font-size="11" fill="#b91c1c" font-weight="600" text-anchor="start">não casou</text>
+<text x="385" y="212" font-size="11" fill="#b91c1c" font-weight="600" text-anchor="start">não casou</text>
+<rect x="40" y="232" width="660" height="62" rx="8" fill="#fee2e2" stroke="#fca5a5" stroke-width="1.5"/>
+<text x="370" y="257" font-size="13.5" fill="#b91c1c" font-weight="700" text-anchor="middle">abort: o que já foi feito é desfeito e nada é gravado</text>
+<text x="370" y="278" font-size="12" fill="#1f2937" font-weight="400" text-anchor="middle">404 conta inexistente   ·   409 conta bloqueada   ·   409 saldo insuficiente</text>
+<text x="835" y="252" font-size="11.5" fill="#6b7280" font-weight="400" text-anchor="middle">O filtro do update é a regra</text>
+<text x="835" y="268" font-size="11.5" fill="#6b7280" font-weight="400" text-anchor="middle">de negócio: sem saldo, o</text>
+<text x="835" y="284" font-size="11.5" fill="#6b7280" font-weight="400" text-anchor="middle">documento não casa.</text>
+</svg>

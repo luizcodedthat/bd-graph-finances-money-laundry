@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import APIRouter, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -21,8 +21,11 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from pymongo.errors import PyMongoError, ServerSelectionTimeoutError
 
 from app import db
-from app.consultas import ciclos, fracionamento, origem, pontes, rastrear
-from app.explain import explicar
+from app.consultas import ciclos, fracionamento, origem, pontes, rastrear, visao_geral
+from app.crud import casos as crud_casos
+from app.crud import contas as crud_contas
+from app.crud import transacoes as crud_transacoes
+from app.explain import _indices_e_estagios, explicar
 from app.serializacao import para_json
 
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
@@ -32,7 +35,7 @@ VALOR_MIN_VARREDURA = 100_000  # R$ 1.000: abaixo disso a varredura de ciclos fi
 @asynccontextmanager
 async def _ciclo_de_vida(_: FastAPI):
     try:
-        db.criar_indices()
+        db.preparar_banco()
     except PyMongoError:
         pass  # o banco pode não estar no ar ainda; /api/saude avisa
     yield
@@ -160,6 +163,16 @@ class ParamsPontes(_Base):
         }
 
 
+class ParamsVisaoGeral(_Base):
+    top: int = Field(10, ge=1, le=50)
+
+    def kwargs(self) -> dict:
+        return {"top": self.top}
+
+
+# Incluído antes do CRUD: /contas/explain-busca não pode ser lido como /contas/{conta_id}.
+contas_busca = APIRouter()
+
 CONSULTAS: dict[str, tuple[type[_Base], Any, Any]] = {
     # nome: (parâmetros, montar pipeline, executar)
     "rastrear": (ParamsFluxo, rastrear.montar, rastrear.rastrear),
@@ -167,6 +180,7 @@ CONSULTAS: dict[str, tuple[type[_Base], Any, Any]] = {
     "ciclos": (ParamsCiclos, ciclos.montar, ciclos.ciclos),
     "fracionamento": (ParamsFracionamento, fracionamento.montar, fracionamento.fracionamento),
     "pontes": (ParamsPontes, pontes.montar, pontes.pontes),
+    "visao_geral": (ParamsVisaoGeral, visao_geral.montar, visao_geral.visao_geral),
 }
 
 
@@ -187,17 +201,62 @@ def saude() -> dict:
     }
 
 
+def _filtro_busca(q: str, modo: str) -> dict:
+    if not q.strip():
+        return {}
+    if modo == "texto":
+        return {"$text": {"$search": q.strip()}}
+    rx = {"$regex": re.escape(q.strip()), "$options": "i"}
+    return {"$or": [{"_id": rx}, {"titular": rx}]}
+
+
 @app.get("/api/contas")
 def contas(
     q: Annotated[str, Query(max_length=64)] = "",
     limite: Annotated[int, Query(ge=1, le=50)] = 10,
+    modo: Literal["regex", "texto"] = "regex",
 ) -> list[dict]:
-    filtro: dict = {}
-    if q.strip():
-        rx = {"$regex": re.escape(q.strip()), "$options": "i"}
-        filtro = {"$or": [{"_id": rx}, {"titular": rx}]}
-    docs = db.banco()[db.CONTAS].find(filtro).sort("_id", 1).limit(limite)
+    filtro = _filtro_busca(q, modo)
+    if "$text" in filtro:
+        score = {"$meta": "textScore"}
+        cursor = (
+            db.banco()[db.CONTAS]
+            .find(filtro, {"score": score})
+            .sort([("score", score), ("_id", 1)])
+            .limit(limite)
+        )
+        docs = [{k: v for k, v in d.items() if k != "score"} for d in cursor]
+    else:
+        docs = db.banco()[db.CONTAS].find(filtro).sort("_id", 1).limit(limite)
     return [para_json({"id": d.pop("_id"), **d}) for d in docs]
+
+
+def _resumo_busca(filtro: dict) -> dict:
+    bruto = db.banco().command(
+        {"explain": {"find": db.CONTAS, "filter": filtro}, "verbosity": "executionStats"}
+    )
+    es = bruto["executionStats"]
+    estagios, indices = _indices_e_estagios(bruto["queryPlanner"]["winningPlan"])
+    # estágio mais relevante: o que lê os dados (TEXT_MATCH/COLLSCAN/IXSCAN), não FETCH/PROJECTION
+    prioridade = ("TEXT_MATCH", "COLLSCAN", "IXSCAN")
+    estagio = next((e for e in prioridade if e in estagios), estagios[0] if estagios else "?")
+    return {
+        "estagio": estagio,
+        "indice": indices[0] if indices else None,
+        "docs_examinados": es["totalDocsExamined"],
+        "chaves_examinadas": es["totalKeysExamined"],
+        "retornados": es["nReturned"],
+        "tempo_ms": es["executionTimeMillis"],
+    }
+
+
+@contas_busca.get("/api/contas/explain-busca")
+def explain_busca(q: Annotated[str, Query(min_length=1, max_length=64)]) -> dict:
+    """Compara, via explain, a busca por regex com a busca por texto (índice titular_text)."""
+    return {
+        "regex": _resumo_busca(_filtro_busca(q, "regex")),
+        "texto": _resumo_busca(_filtro_busca(q, "texto")),
+    }
 
 
 @app.get("/api/rastrear")
@@ -228,10 +287,15 @@ def api_pontes(p: Annotated[ParamsPontes, Query()]) -> dict:
     return pontes.pontes(**p.kwargs())
 
 
+@app.get("/api/visao-geral")
+def api_visao_geral(p: Annotated[ParamsVisaoGeral, Query()]) -> dict:
+    return visao_geral.visao_geral(**p.kwargs())
+
+
 @app.get("/api/explain")
 def api_explain(
     request: Request,
-    consulta: Literal["rastrear", "origem", "ciclos", "fracionamento", "pontes"],
+    consulta: Literal["rastrear", "origem", "ciclos", "fracionamento", "pontes", "visao_geral"],
 ) -> dict:
     """explain("executionStats") da pipeline de `consulta`, com os mesmos parâmetros dela."""
     modelo, montar, _ = CONSULTAS[consulta]
@@ -244,6 +308,11 @@ def api_explain(
     _exigir_conta(kwargs.get("conta"))
     return explicar(consulta, montar(**kwargs))
 
+
+app.include_router(contas_busca)
+app.include_router(crud_contas.router)
+app.include_router(crud_transacoes.router)
+app.include_router(crud_casos.router)
 
 if FRONTEND.is_dir():
     app.mount("/", StaticFiles(directory=FRONTEND, html=True), name="frontend")

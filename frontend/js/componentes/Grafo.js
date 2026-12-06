@@ -1,7 +1,7 @@
 // Grafo em SVG renderizado pelo Mithril. O d3-force só CALCULA posições (não toca no DOM).
 // A cada tick da simulação agendamos UM m.redraw via requestAnimationFrame.
 
-import { estado, acoes, vistaAtual } from "../estado.js";
+import { CONSULTAS, EXEMPLOS, estado, acoes, vistaAtual } from "../estado.js";
 import { animacao } from "../animacao.js";
 import { brl, data } from "../formato.js";
 
@@ -10,6 +10,23 @@ const d3 = window.d3;
 
 export const CORES_NIVEL = ["#4cc9f0", "#4895ef", "#7b6cf6", "#b15cf0", "#f05ca8", "#ff7a59", "#ffc145"];
 export const corNivel = (n) => CORES_NIVEL[Math.min(Math.max(n, 0), CORES_NIVEL.length - 1)];
+
+// Grafo ainda sem consulta: explica o que vai aparecer e oferece um exemplo pronto.
+const GrafoVazio = {
+  view() {
+    const def = CONSULTAS[estado.consulta];
+    const ex = EXEMPLOS[estado.consulta];
+    return m(".grafo-vazio", m(".vazio-cartao", [
+      m("h2", "Nenhuma consulta ainda"),
+      m("p", [
+        "Preencha os campos acima e clique em ", m("b", "Consultar"), ". O resultado de ",
+        m("b", def.titulo), " aparece aqui como um grafo, revelado salto a salto.",
+      ]),
+      ex ? m("button.secundario", { onclick: () => acoes.verExemplo(), disabled: estado.carregando }, "Ver um exemplo") : null,
+      ex ? m("p.vazio-dica", ex.descricao) : null,
+    ]));
+  },
+};
 
 const raio = (valor, maxValor) => 7 + 13 * Math.sqrt(valor / Math.max(1, maxValor));
 const espessura = (centavos) => Math.max(1, Math.min(7, 0.6 * Math.log10(Math.max(100, centavos / 100)) - 0.2));
@@ -154,9 +171,14 @@ export function Grafo() {
 
     view() {
       const r = estado.resultado;
-      if (!r) return m(".grafo-vazio", "Escolha uma consulta acima e clique em Ir.");
+      if (!r) return m(GrafoVazio);
       if (r !== resultadoAtual) construir(r);
-      if (!r.nos.length) return m(".grafo-vazio", "Nenhum achado com esses parâmetros.");
+      if (!r.nos.length) {
+        return m(".grafo-vazio", m(".vazio-cartao", [
+          m("h2", "Nenhum achado com esses parâmetros"),
+          m("p", "Tente diminuir os valores mínimos, aumentar os saltos ou ampliar a janela de tempo."),
+        ]));
+      }
 
       const v = vistaAtual();
       const passo = animacao.passo;

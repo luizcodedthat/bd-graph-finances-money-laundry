@@ -26,7 +26,7 @@ Construir um sistema pequeno que **armazena transações financeiras sintéticas
 - Dados reais, autenticação, multiusuário, deploy em nuvem.
 - Algoritmos de grafo pesados (centralidade, detecção de comunidades, PageRank). Ficam como extensão futura.
 - Alta escala. O alvo é ~500 contas e alguns milhares de transações.
-- Mongo Atlas, sharding, replicação.
+- Mongo Atlas e sharding. Há um replica set de um nó, só para as transações multi-documento das rotas de escrita.
 
 ### Anti-metas (seria falha mesmo que "funcione")
 - Fazer a lógica de investigação em Python em vez de no banco (buscar tudo e filtrar no código).
@@ -58,7 +58,7 @@ Dependências do front a vendorizar: `mithril.min.js` (v2.x) e `d3.min.js` (v7, 
 lavagem-grafos/
 ├── README.md                 # como rodar (curto)
 ├── SPEC.md                   # este documento
-├── docker-compose.yml        # serviço mongo (porta 27017, volume nomeado)
+├── docker-compose.yml        # serviço mongo (replica set rs0 de um nó, porta 27017, volume nomeado)
 ├── pyproject.toml
 ├── backend/
 │   ├── app/
@@ -105,7 +105,10 @@ Banco: `lavagem`. Valores monetários em **centavos inteiros** (`valor_centavos`
   "titular": "Maria Souza",
   "tipo": "PF",            // "PF" | "PJ"
   "pais": "BR",
-  "aberta_em": "2021-03-14T00:00:00Z"
+  "aberta_em": "2021-03-14T00:00:00Z",
+  "saldo_centavos": 4290361,   // inteiro >= 0, movimentado por transferência e estorno
+  "status": "ativa",           // "ativa" | "em_observacao" | "bloqueada"
+  "notas": [{"texto": "...", "em": "2026-03-05T10:00:00Z"}]   // array embutido, opcional
 }
 ```
 
@@ -131,9 +134,31 @@ Banco: `lavagem`. Valores monetários em **centavos inteiros** (`valor_centavos`
 }
 ```
 
+### Coleção `casos` (achados salvos; escrita pela API)
+```json
+{
+  "_id": "<ObjectId>",
+  "titulo": "Ciclo C-0020 → C-0005 → C-0153",
+  "padrao": "ciclo",          // "camadas" | "origem" | "ciclo" | "fracionamento" | "ponte" | "outro"
+  "status": "aberto",         // "aberto" | "em_analise" | "arquivado"
+  "contas": ["C-0020", "C-0005", "C-0153"],     // referências (ids de contas), 1 a 50
+  "transacoes": ["<ObjectId>", "..."],          // referências, até 500
+  "valor_total_centavos": 15000000,             // soma das transações referenciadas
+  "parametros": {},           // parâmetros da consulta que gerou o caso
+  "notas": [{"texto": "...", "em": "2026-03-05T10:00:00Z"}],   // array embutido
+  "criado_em": "2026-03-05T10:00:00Z",
+  "atualizado_em": "2026-03-05T10:00:00Z"
+}
+```
+Notas ficam **embutidas** no caso. Contas e transações são **referências**, resolvidas com `$lookup` em `GET /api/casos/{id}`.
+
+### Validação (`$jsonSchema`, em `db.py`)
+`contas`, `transacoes` e `casos` têm validador com `validationLevel: strict` e `validationAction: error`, criado ou atualizado (`collMod`) por `preparar_banco()` na subida da API e no `gerar_dados.py`. `transacoes` tem também `$expr: {$ne: ["$origem", "$destino"]}`, que recusa autotransferência. `gabarito` não tem validador.
+
 ### Índices (criar em `db.py`, idempotente)
 - `transacoes`: `{origem: 1, data: 1}`, `{destino: 1, data: 1}`, `{data: 1}`, `{valor_centavos: 1}`
-- `contas`: apenas `_id`
+- `contas`: `_id` e índice de texto `titular_text` em `titular` (idioma português)
+- `casos`: `{status: 1, criado_em: -1}`
 
 > Os índices em `origem` e `destino` são essenciais: o `$graphLookup` faz uma busca por índice a cada salto. Um dos pontos de apresentação é mostrar o `explain()` antes e depois deles.
 
@@ -221,18 +246,40 @@ Agregação sobre `transacoes`: `$group` por `destino` (entradas) + `$unionWith`
 
 ## 7. API (FastAPI)
 
-Todas `GET`, JSON. Prefixo `/api`. Validar parâmetros com Pydantic/`Query` e devolver 422 para valores inválidos.
+JSON. Prefixo `/api`. Validar parâmetros com Pydantic/`Query` e devolver 422 para valores inválidos. As consultas e a busca são `GET`; as rotas de escrita estão em "Escrita (CRUD)" abaixo. Erros: `{"detail": "<mensagem>"}` com 404 (inexistente), 409 (regra de negócio) ou 422 (entrada inválida).
 
 | Rota | Parâmetros | Descrição |
 |---|---|---|
-| `/api/contas` | `q` (busca por id/titular), `limite` | Autocompletar de contas |
+| `/api/contas` | `q` (busca por id/titular), `limite` (1–50), `modo` (`regex` \| `texto`) | Autocompletar de contas; `texto` usa `$text` no índice `titular_text` |
+| `/api/contas/explain-busca` | `q` | `explain` da busca por regex e da busca por `$text`, lado a lado |
 | `/api/rastrear` | `conta`, `saltos`, `data_ini`, `data_fim`, `valor_min` | 6.1 |
 | `/api/origem` | idem | 6.2 |
 | `/api/ciclos` | `conta?`, `max_saltos`, `valor_min`, `janela_horas` | 6.3 |
 | `/api/fracionamento` | `limite`, `margem_pct`, `min_tx`, `total_min` | 6.4 |
 | `/api/pontes` | `janela_horas`, `valor_min_total`, `razao_min`, `razao_max` | 6.5 |
-| `/api/explain` | `consulta` (nome) + os mesmos parâmetros dela | Devolve o `explain("executionStats")` da pipeline |
+| `/api/visao-geral` | `top` (1–50, padrão 10) | Um `$facet` com resumo, por canal, três rankings de contas, por tipo, por país de destino e por semana. Resposta: `{consulta, parametros, colecao, rankings, pipeline, stats}` |
+| `/api/explain` | `consulta` (nome, inclusive `visao_geral`) + os mesmos parâmetros dela | Devolve o `explain("executionStats")` da pipeline |
 | `/api/saude` | — | `{ok: true, contas: N, transacoes: M}` |
+
+### Escrita (CRUD)
+Valores em centavos inteiros. Códigos: sucesso 200, criação 201, exclusão 204.
+
+| Rota | Corpo / parâmetros | Operação no MongoDB |
+|---|---|---|
+| `GET /api/contas/{id}` | | `find_one`; `aggregate` com `$group` (totais enviados e recebidos); extrato das 20 últimas (`find`, `sort` por `data` desc) |
+| `POST /api/contas` | `titular` (1–120), `tipo` (`PF`\|`PJ`), `pais` (padrão `BR`), `saldo_centavos` (padrão 0) | `insert_one`; id `C-NNNN` sequencial, `status: ativa` |
+| `PATCH /api/contas/{id}` | `titular?`, `status?`, `nota?` (1–500); ao menos um | `find_one_and_update` com `$set` e `$push` em `notas` |
+| `PATCH /api/contas` | `contas` (1–100 ids), `status` | `update_many` com `$set`; resposta `{encontradas, alteradas}` |
+| `DELETE /api/contas/{id}` | | `delete_one`; 409 se a conta tem transações (sem chave estrangeira no MongoDB) |
+| `POST /api/transacoes` | `origem`, `destino`, `valor_centavos` (>= 1), `canal`, `data?` | transação multi-documento: `update_one` com `$inc` no débito (exige saldo suficiente e conta não bloqueada), `update_one` com `$inc` no crédito, `insert_one`. Resposta `{transacao, atomica, saldos}`; 409 por saldo insuficiente ou conta bloqueada |
+| `DELETE /api/transacoes/{id}` | | transação multi-documento: `find_one_and_delete` e dois `update_one` com `$inc`. Resposta `{estornada, atomica, saldos}`; 409 se o destino não tem saldo |
+| `POST /api/casos` | `titulo` (1–120), `padrao`, `contas` (1–50), `transacoes?` (até 500), `parametros?`, `nota?` | `aggregate` (soma de `valor_centavos`) e `insert_one`; 404 se alguma conta não existe |
+| `GET /api/casos` | `status?`, `padrao?`, `limite` (1–200, padrão 50) | `aggregate`: `$match`, `$sort` por `criado_em` desc, `$limit`, `$addFields` com `$size` (`qtd_contas`, `qtd_transacoes`) |
+| `GET /api/casos/{id}` | | `aggregate` com dois `$lookup` (`contas_info`, `transacoes_info`); devolve também a `pipeline` |
+| `PATCH /api/casos/{id}` | `titulo?`, `status?`, `nota?`; ao menos um | `find_one_and_update` com `$set` (inclui `atualizado_em`) e `$push` em `notas` |
+| `DELETE /api/casos/{id}` | | `delete_one` |
+
+`atomica` é `true` quando a escrita rodou em transação multi-documento (replica set). Sem replica set a API faz as mesmas operações em sequência, desfaz à mão em caso de falha e devolve `false`.
 
 ### Formato de resposta das consultas
 ```json
