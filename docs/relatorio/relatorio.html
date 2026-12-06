@@ -226,7 +226,7 @@
   <div><b>500</b><span>contas</span></div>
   <div><b>4.141</b><span>transferências em 90 dias</span></div>
   <div><b>8</b><span>perguntas, cada uma uma agregação</span></div>
-  <div><b>78</b><span>testes automatizados</span></div>
+  <div><b>91</b><span>testes automatizados</span></div>
 </div>
 
 <h2>1.1 Perguntas respondidas</h2>
@@ -298,7 +298,8 @@
   de compilação. A biblioteca d3-force calcula apenas a posição dos vértices; o desenho e a animação do grafo, salto a
   salto, são feitos pelo próprio Mithril em SVG. A <b>API</b>, em Python com FastAPI e o driver oficial pymongo,
   valida os parâmetros, monta a pipeline de cada pergunta, executa no banco e devolve o resultado junto com a pipeline
-  usada. O <b>MongoDB 7</b> roda em Docker como um <i>replica set</i> de um único nó, exigência das transações
+  usada. O <b>MongoDB 7</b> roda instalado direto na máquina (o padrão) ou, como alternativa, em Docker; nos dois
+  casos de preferência como um <i>replica set</i> de um único nó, exigência das transações
   multi-documento (seção 10).
 </p>
 <figure>
@@ -322,7 +323,7 @@
 <h2>3.1 Tecnologias</h2>
 <table>
   <tr><th>Camada</th><th>Escolha</th><th>Motivo</th></tr>
-  <tr><td>Banco</td><td>MongoDB 7 (imagem oficial), replica set <code>rs0</code></td><td><code>$dateTrunc</code> exige 5.0+; transações exigem replica set</td></tr>
+  <tr><td>Banco</td><td>MongoDB 7 instalado na máquina (padrão) ou imagem oficial em Docker; replica set <code>rs0</code> recomendado</td><td><code>$dateTrunc</code> exige 5.0+; transações exigem replica set; o mesmo endereço (<code>localhost:27017</code>) serve aos dois</td></tr>
   <tr><td>API</td><td>Python 3.12, FastAPI, pymongo (síncrono), Pydantic v2</td><td>Validação declarativa da entrada; driver oficial</td></tr>
   <tr><td>Interface</td><td>Mithril.js 2 e d3-force, sem build</td><td>Página leve, que funciona sem internet na apresentação</td></tr>
   <tr><td>Testes</td><td>pytest contra um MongoDB real (banco <code>lavagem_test</code>)</td><td>Sem simulação do banco: os testes exercitam as pipelines de verdade</td></tr>
@@ -767,8 +768,26 @@ db.contas.updateMany({ _id: { $in: [<span class="s">"C-0020"</span>, <span class
 <p>
   O MongoDB só aceita transações multi-documento em <i>replica set</i> ou em cluster com <i>shards</i>, porque elas
   dependem do registro de operações (<i>oplog</i>) e das sessões lógicas. Para a demonstração basta um replica set de
-  um único nó. O <code>docker-compose.yml</code> sobe o servidor com <code>--replSet rs0</code>, e o próprio
-  <i>healthcheck</i> inicia o replica set na primeira vez:
+  um único nó. O projeto roda de dois jeitos, e ambos usam o mesmo endereço, <code>localhost:27017</code>.
+</p>
+<p>
+  <b>MongoDB instalado na máquina (padrão).</b> O <code>mongod</code> instalado sobe sem replica set
+  (<i>standalone</i>). Para habilitá-lo, acrescenta-se ao arquivo de configuração (<code>mongod.cfg</code> no Windows,
+  <code>/etc/mongod.conf</code> no Linux) a seção abaixo e reinicia-se o serviço. A partir daí o servidor é membro de um
+  replica set, mas recusa escritas até o <code>rs.initiate()</code>. O script <code>iniciar_replica_set.py</code> faz
+  esse passo pelo driver, sem exigir o <code>mongosh</code>, lendo do próprio servidor o nome do replica set e a porta:
+</p>
+<pre><code><span class="c"># mongod.cfg</span>
+replication:
+  replSetName: rs0
+
+<span class="c"># backend/app/db.py: o equivalente a rs.initiate(), com um único membro</span>
+opcoes = c.admin.command(<span class="s">"getCmdLineOpts"</span>)
+c.admin.command(<span class="s">"replSetInitiate"</span>, {<span class="s">"_id"</span>: nome_do_replica_set(opcoes),
+                 <span class="s">"members"</span>: [{<span class="s">"_id"</span>: 0, <span class="s">"host"</span>: f<span class="s">"localhost:{porta_do_servidor(opcoes)}"</span>}]})</code></pre>
+<p>
+  <b>Docker (alternativa).</b> O <code>docker-compose.yml</code> sobe o servidor com <code>--replSet rs0</code>, e o
+  próprio <i>healthcheck</i> inicia o replica set na primeira vez:
 </p>
 <pre><code>services:
   mongo:
@@ -778,15 +797,25 @@ db.contas.updateMany({ _id: { $in: [<span class="s">"C-0020"</span>, <span class
       test: [<span class="s">"CMD"</span>, <span class="s">"mongosh"</span>, <span class="s">"--quiet"</span>, <span class="s">"--eval"</span>,
              <span class="s">"try { rs.status().ok } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'localhost:27017'}]}).ok }"</span>]</code></pre>
 <p>
-  A aplicação se conecta com <code>mongodb://localhost:27017/?directConnection=true</code>, para falar direto com o nó
-  em vez de seguir o endereço que o replica set anuncia. Se a API encontrar um servidor sem replica set, executa os
-  mesmos passos em sequência, desfaz manualmente o que for possível em caso de falha e informa
-  <code>"atomica": false</code> na resposta.
+  A aplicação se conecta com <code>mongodb://localhost:27017/?directConnection=true</code> nos dois casos, para falar
+  direto com o nó em vez de seguir o endereço que o replica set anuncia. A função <code>modo_servidor()</code>
+  classifica o servidor pela resposta do comando <code>hello</code>, e a API se adapta a cada modo:
+</p>
+<table>
+  <tr><th>Modo</th><th>Sinal no <code>hello</code></th><th>Comportamento da API</th></tr>
+  <tr><td>replica set</td><td>campo <code>setName</code></td><td>transferência e estorno numa transação (<code>"atomica": true</code>)</td></tr>
+  <tr><td>cluster com shards</td><td><code>msg: "isdbgrid"</code></td><td>idem</td></tr>
+  <tr><td>standalone</td><td>sem <code>setName</code> nem <code>isreplicaset</code></td><td>os mesmos passos em sequência; em caso de falha, desfaz manualmente o que for possível (<code>"atomica": false</code>)</td></tr>
+  <tr><td>replica set não iniciado</td><td><code>isreplicaset: true</code>, sem <code>setName</code></td><td>o servidor recusa escritas; a API responde 503 explicando como iniciar</td></tr>
+</table>
+<p>
+  O modo aparece em <code>/api/saude</code> e no indicador do topo da interface, que avisa "sem transações" quando o
+  servidor está sem replica set.
 </p>
 <div class="nota"><p>
   <b>Teste de atomicidade.</b> Um dos testes automatizados transfere de uma conta existente para uma inexistente. O
-  débito na origem acontece, o crédito falha e a transação é abortada. O teste confirma que a resposta é 404 e que o
-  saldo da origem ficou exatamente como estava.
+  débito na origem acontece, o crédito falha e a transação é abortada (ou, sem replica set, o débito é compensado). O
+  teste confirma que a resposta é 404 e que o saldo da origem ficou exatamente como estava.
 </p></div>
 </section>
 
@@ -879,7 +908,7 @@ db.contas.updateMany({ _id: { $in: [<span class="s">"C-0020"</span>, <span class
 <h1>13. Verificação e testes</h1>
 <p>
   O projeto é verificado em duas frentes. O <b>gabarito</b> confere, sobre os dados de demonstração, se cada caso
-  plantado é encontrado. Os <b>testes automatizados</b> (78, com pytest) rodam contra um MongoDB real, num banco
+  plantado é encontrado. Os <b>testes automatizados</b> (91, com pytest) rodam contra um MongoDB real, num banco
   separado (<code>lavagem_test</code>) com um mini-grafo escrito à mão em que cada esquema aparece uma vez.
 </p>
 <table>
@@ -888,14 +917,19 @@ db.contas.updateMany({ _id: { $in: [<span class="s">"C-0020"</span>, <span class
   <tr><td><code>test_crud_contas.py</code></td><td class="num">17</td><td>CRUD de contas, transferência, estorno, atomicidade, fallback sem replica set</td></tr>
   <tr><td><code>test_casos.py</code></td><td class="num">7</td><td>CRUD de casos, <code>$lookup</code>, validações</td></tr>
   <tr><td><code>test_visao_geral.py</code></td><td class="num">6</td><td>Valores do <code>$facet</code>, busca textual e comparação no <code>explain()</code></td></tr>
-  <tr><td><code>test_banco.py</code></td><td class="num">6</td><td>Validadores (erro 121), índices, idempotência, suporte a transações</td></tr>
+  <tr><td><code>test_banco.py</code></td><td class="num">13*</td><td>Validadores (erro 121), índices, idempotência, modo do servidor e replica set não iniciado</td></tr>
 </table>
-<p class="legenda-codigo">* Funções de teste; algumas são parametrizadas e geram vários casos, somando 78 execuções.</p>
+<p class="legenda-codigo">* Funções de teste; algumas são parametrizadas e geram vários casos, somando 91 execuções.</p>
+<p>
+  A suíte foi validada nos três cenários de servidor: <code>mongod</code> sem replica set (como sai da instalação),
+  <code>mongod</code> com replica set iniciado pelo script e o container do <code>docker-compose</code>. Sem replica
+  set, os testes de transferência esperam <code>"atomica": false</code> e o caminho de compensação.
+</p>
 <p>
   Os testes que escrevem no banco restauram o estado original ao terminar, para não interferir nos testes de leitura,
   que esperam exatamente 10 contas e 23 transações.
 </p>
-<pre><code>uv run pytest                                          <span class="c"># 78 passed</span>
+<pre><code>uv run pytest                                          <span class="c"># 91 passed</span>
 uv run python backend/scripts/verificar_gabarito.py    <span class="c"># RESULTADO: OK, tudo o que foi plantado foi encontrado</span></code></pre>
 </section>
 
@@ -958,12 +992,21 @@ uv run python backend/scripts/verificar_gabarito.py    <span class="c"># RESULTA
 <!-- ============================================================== A -->
 <section class="capitulo">
 <h1>Apêndice A. Como executar</h1>
-<p>São necessários Docker (para o MongoDB) e uv (para o Python 3.12).</p>
-<pre><code>docker compose up -d                                  <span class="c"># MongoDB 7 como replica set de um nó</span>
-uv sync                                               <span class="c"># dependências</span>
-uv run python backend/scripts/gerar_dados.py          <span class="c"># cria os dados (menos de 1 s)</span>
-uv run python backend/scripts/verificar_gabarito.py   <span class="c"># confere os casos plantados</span>
-uv run uvicorn app.main:app --app-dir backend         <span class="c"># http://localhost:8000</span></code></pre>
+<p>
+  São necessários o uv (para o Python 3.12) e o MongoDB 7 ou mais novo. O padrão é o <b>MongoDB Community Server
+  instalado na máquina</b>, como serviço na porta 27017, com o replica set habilitado no arquivo de configuração
+  (seção 10.1):
+</p>
+<pre><code>uv sync                                                <span class="c"># dependências</span>
+uv run python backend/scripts/iniciar_replica_set.py   <span class="c"># inicia o replica set, só na primeira vez</span>
+uv run python backend/scripts/gerar_dados.py           <span class="c"># cria os dados (menos de 1 s)</span>
+uv run python backend/scripts/verificar_gabarito.py    <span class="c"># confere os casos plantados</span>
+uv run uvicorn app.main:app --app-dir backend          <span class="c"># http://localhost:8000</span></code></pre>
+<p>
+  Sem o replica set, tudo funciona, mas transferência e estorno não são atômicos. Como alternativa à instalação, o
+  Docker sobe o MongoDB já em replica set; nesse caso, o primeiro comando é <code>docker compose up -d</code> e o
+  <code>iniciar_replica_set.py</code> é dispensável. As duas opções usam a porta 27017 e não podem rodar ao mesmo tempo.
+</p>
 <p>Roteiro sugerido para uma demonstração:</p>
 <ol>
   <li><b>Rastrear</b> <code>C-0096</code> com 5 saltos e acompanhar a cadeia aparecer; abrir <i>Ver explain()</i> e
