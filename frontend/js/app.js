@@ -7,12 +7,14 @@ import { Grafo, CORES_NIVEL } from "./componentes/Grafo.js";
 import { PainelPipeline } from "./componentes/PainelPipeline.js";
 import { Detalhes } from "./componentes/Detalhes.js";
 import { VisaoGeral } from "./paginas/VisaoGeral.js";
+import { Contas } from "./paginas/Contas.js";
 
 const m = window.m;
 
 // Página aberta (estado.pagina) -> componente. Páginas novas acrescentam uma linha aqui.
 const PAGINA_COMPONENTE = {
   visao_geral: VisaoGeral,
+  contas: Contas,
 };
 
 const Controles = {

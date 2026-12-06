@@ -43,10 +43,44 @@ async function get(caminho, params) {
   return corpo;
 }
 
+// Escrita (POST/PATCH/DELETE) com JSON. Aceita 204 sem corpo (devolve null).
+export async function enviar(metodo, caminho, corpo) {
+  const opcoes = { method: metodo };
+  if (corpo !== undefined) {
+    opcoes.headers = { "Content-Type": "application/json" };
+    opcoes.body = JSON.stringify(corpo);
+  }
+  let resp;
+  try {
+    resp = await fetch(caminho, opcoes);
+  } catch (e) {
+    throw new Error("Não foi possível falar com a API. O uvicorn está rodando?");
+  }
+  let resposta = null;
+  if (resp.status !== 204) {
+    try {
+      resposta = await resp.json();
+    } catch (e) {
+      /* corpo vazio ou não-JSON */
+    }
+  }
+  if (!resp.ok) throw new Error(mensagemDeErro(resp.status, resposta));
+  return resposta;
+}
+
 export const api = {
   saude: () => get("/api/saude"),
   contas: (q, limite = 12) => get("/api/contas", { q, limite }),
   consultar: (nome, params) => get(`/api/${nome}`, params),
   visaoGeral: (top = 10) => get("/api/visao-geral", { top }),
   explain: (nome, params) => get("/api/explain", { consulta: nome, ...params }),
+  contasTexto: (q, limite = 12) => get("/api/contas", { q, limite, modo: "texto" }),
+  explainBusca: (q) => get("/api/contas/explain-busca", { q }),
+  conta: (id) => get(`/api/contas/${encodeURIComponent(id)}`),
+  criarConta: (c) => enviar("POST", "/api/contas", c),
+  alterarConta: (id, campos) => enviar("PATCH", `/api/contas/${encodeURIComponent(id)}`, campos),
+  alterarContasEmLote: (contas, status) => enviar("PATCH", "/api/contas", { contas, status }),
+  excluirConta: (id) => enviar("DELETE", `/api/contas/${encodeURIComponent(id)}`),
+  criarTransacao: (t) => enviar("POST", "/api/transacoes", t),
+  estornarTransacao: (id) => enviar("DELETE", `/api/transacoes/${encodeURIComponent(id)}`),
 };

@@ -494,3 +494,46 @@ table.fluxo td { font-family: var(--mono); font-size: 12.5px; white-space: nowra
   .pagina { padding: 10px 10px 24px; }
   .abas .separador { display: none; }
 }
+
+/* ------------------------------------------------------------------ página Contas */
+.grade-contas { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; align-items: start; }
+.coluna-contas { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.coluna-contas > .vg-aviso { margin: 0; }
+.linha-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 8px 0; }
+.linha-form input, .pagina input.nota {
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 16px;
+}
+.linha-form input:focus { outline: 2px solid var(--acento); outline-offset: 0; }
+.linha-form input[readonly] { opacity: 0.7; }
+.linha-form input.busca { width: 220px; }
+.linha-form input.pais { width: 60px; text-transform: uppercase; }
+.linha-form input.nota { flex: 1 1 200px; }
+.linha-form button:disabled { opacity: 0.6; cursor: progress; }
+.mini.perigo { color: var(--perigo); border-color: var(--perigo); }
+.sucesso {
+  background: rgba(95, 227, 161, 0.1);
+  border: 1px solid var(--bom);
+  color: var(--bom);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+}
+.ficha { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+.ficha-item { background: var(--fundo); border: 1px solid var(--borda); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+.ficha-valor { font-size: 16px; overflow-wrap: anywhere; }
+.ficha-valor .saldo { font-size: 20px; font-weight: 700; color: var(--acento); }
+.notas h3 { font-size: 15px; margin: 12px 0 4px; }
+.lista-notas { margin: 4px 0; padding-left: 18px; }
+.resultado { background: var(--fundo); border: 1px solid var(--bom); border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+
+@media (max-width: 1100px) {
+  .grade-contas { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .ficha { grid-template-columns: 1fr 1fr; }
+  .linha-form input.busca { width: 100%; }
+}

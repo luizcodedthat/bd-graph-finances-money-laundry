@@ -121,6 +121,7 @@ export const CONSULTAS = {
 // js/paginas/ e a ligação nome -> componente em app.js (mapa PAGINA_COMPONENTE).
 export const PAGINAS = {
   visao_geral: { titulo: "Visão geral", pergunta: "Como o dinheiro circula na base?" },
+  contas: { titulo: "Contas", pergunta: "Cadastre, altere e movimente contas" },
 };
 
 export const estado = {
