@@ -179,12 +179,14 @@ def test_api_conta_inexistente_404(cliente):
 
 
 def test_api_saude_e_contas(cliente):
-    assert cliente.get("/api/saude").json() == {
+    saude = cliente.get("/api/saude").json()
+    assert {k: saude[k] for k in ("ok", "banco", "contas", "transacoes")} == {
         "ok": True,
         "banco": "lavagem_test",
         "contas": 10,
         "transacoes": 23,
     }
+    assert saude["modo"] in {"standalone", "replica_set", "sharded"}
     r = cliente.get("/api/contas?q=titular j")
     assert [c["id"] for c in r.json()] == ["J"]
 

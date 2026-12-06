@@ -81,7 +81,8 @@ def test_transferencia_move_saldos_e_aparece_no_rastreio(banco_mutavel, cliente)
     r = _transferir(cliente, valor=100_000)
     assert r.status_code == 201
     corpo = r.json()
-    assert corpo["atomica"] is True
+    # atômica com replica set; sem ele (mongod local padrão), a API usa o caminho de compensação
+    assert corpo["atomica"] is db.suporta_transacoes()
     assert corpo["saldos"] == {"A": 10_000_000 - 100_000, "B": 10_000_000 + 100_000}
     assert _saldo("A") == 9_900_000 and _saldo("B") == 10_100_000
     arestas = cliente.get("/api/rastrear", params={"conta": "A", "saltos": 1}).json()["arestas"]
@@ -100,7 +101,7 @@ def test_destino_inexistente_desfaz_o_debito(banco_mutavel, cliente):
     r = _transferir(cliente, destino="ZZZ")
     assert r.status_code == 404
     assert "ZZZ" in r.json()["detail"]
-    assert _saldo("A") == 10_000_000  # o débito foi desfeito pelo abort da transação
+    assert _saldo("A") == 10_000_000  # desfeito pelo abort (ou pela compensação, sem replica set)
     assert db.banco()[db.TRANSACOES].count_documents({}) == 23
 
 
@@ -121,7 +122,8 @@ def test_estorno_devolve_saldos_e_remove_transacao(banco_mutavel, cliente):
     criada = _transferir(cliente, valor=100_000).json()["transacao"]
     r = cliente.delete(f"/api/transacoes/{criada['id']}")
     assert r.status_code == 200
-    assert r.json()["estornada"]["id"] == criada["id"] and r.json()["atomica"] is True
+    assert r.json()["estornada"]["id"] == criada["id"]
+    assert r.json()["atomica"] is db.suporta_transacoes()
     assert _saldo("A") == 10_000_000 and _saldo("B") == 10_000_000
     assert db.banco()[db.TRANSACOES].count_documents({"_id": ObjectId(criada["id"])}) == 0
 

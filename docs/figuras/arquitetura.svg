@@ -22,7 +22,7 @@
 <text x="480" y="179" font-size="12" fill="#1f2937" font-weight="400" text-anchor="middle">• abre as transações</text>
 <rect x="700" y="30" width="230" height="210" rx="8" fill="#dcfce7" stroke="#86efac" stroke-width="1.5"/>
 <text x="815" y="58" font-size="16" fill="#1f2937" font-weight="700" text-anchor="middle">MongoDB 7</text>
-<text x="815" y="77" font-size="12" fill="#6b7280" font-weight="400" text-anchor="middle">replica set rs0 (um nó)</text>
+<text x="815" y="77" font-size="12" fill="#6b7280" font-weight="400" text-anchor="middle">na máquina ou em Docker · rs0</text>
 <rect x="718" y="95" width="92" height="36" rx="6" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
 <text x="764" y="118" font-size="12" fill="#1f2937" font-weight="600" text-anchor="middle" font-family="Consolas, 'Cascadia Code', 'Courier New', monospace">contas</text>
 <rect x="822" y="95" width="92" height="36" rx="6" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>

@@ -42,26 +42,66 @@ Os resultados são **sinais para investigar**, não acusações: uma conta que r
 | Volume total | R$ 8.449.947,42 (média de R$ 2.040,56) |
 | Casos plantados | 1 cadeia de camadas, 3 ciclos, 4 contas de fracionamento, 2 pontes |
 | Encontrados pelas consultas | todos |
-| Testes automatizados | 78 |
+| Testes automatizados | 91 |
 
 ## Rodando na sua máquina
 
-Você precisa de [Docker](https://docs.docker.com/get-docker/) (para o MongoDB) e [uv](https://docs.astral.sh/uv/) (para o Python 3.12).
+O projeto funciona com o MongoDB **instalado direto na máquina** (o padrão) ou com o MongoDB **em Docker**. Os dois usam o mesmo endereço, `localhost:27017`, então os comandos da aplicação são os mesmos.
+
+Você precisa de [uv](https://docs.astral.sh/uv/) (para o Python 3.12) e de uma das duas opções abaixo.
+
+### Opção padrão: MongoDB instalado na máquina
+
+1. Instale o **MongoDB Community Server 7** ou mais novo ([download](https://www.mongodb.com/try/download/community)). No Windows, deixe marcada a opção de instalar como serviço; no Linux e no macOS, use o pacote oficial ou o Homebrew. O serviço sobe na porta 27017.
+2. Habilite o **replica set**, necessário para as transações multi-documento (passo recomendado, feito uma vez). Acrescente ao arquivo de configuração do `mongod`:
+
+   ```yaml
+   replication:
+     replSetName: rs0
+   ```
+
+   | Sistema | Arquivo de configuração | Reiniciar o serviço |
+   |---|---|---|
+   | Windows | `C:\Program Files\MongoDB\Server\<versão>\bin\mongod.cfg` | `Restart-Service MongoDB` (PowerShell como administrador) |
+   | Linux | `/etc/mongod.conf` | `sudo systemctl restart mongod` |
+   | macOS (Homebrew) | `/opt/homebrew/etc/mongod.conf` | `brew services restart mongodb-community` |
+
+3. Rode a aplicação:
 
 ```bash
-docker compose up -d                                  # sobe o MongoDB 7 (como replica set de um nó)
-uv sync                                               # instala as dependências
-uv run python backend/scripts/gerar_dados.py          # cria os dados (leva menos de 1 s)
-uv run python backend/scripts/verificar_gabarito.py   # confere se tudo é encontrado
-uv run uvicorn app.main:app --app-dir backend         # abre em http://localhost:8000
+uv sync                                                # instala as dependências
+uv run python backend/scripts/iniciar_replica_set.py   # inicia o replica set (o rs.initiate), só na 1ª vez
+uv run python backend/scripts/gerar_dados.py           # cria os dados (leva menos de 1 s)
+uv run python backend/scripts/verificar_gabarito.py    # confere se tudo é encontrado
+uv run uvicorn app.main:app --app-dir backend          # abre em http://localhost:8000
+```
+
+O `iniciar_replica_set.py` faz o papel do `rs.initiate()` sem precisar do `mongosh` (que no Windows é instalado à parte). Ele detecta o modo do servidor e diz o que fazer: se o replica set já está ativo, só confirma; se foi configurado e nunca iniciado, inicia; se o `mongod` está sem replica set, mostra os passos acima. Pode rodar quantas vezes quiser.
+
+**Pular o passo 2 também funciona.** Sem replica set, todas as consultas e telas funcionam, mas transferência e estorno deixam de ser atômicos: a API faz os passos em sequência, desfaz à mão o que der em caso de falha e responde `"atomica": false`. O indicador no canto superior direito da interface mostra "sem transações" nesse caso.
+
+### Alternativa: MongoDB em Docker
+
+Com [Docker](https://docs.docker.com/get-docker/), um comando sobe o MongoDB 7 já como replica set de um nó (o próprio compose o inicia). Use isto **no lugar** da instalação local; os dois não podem ocupar a porta 27017 ao mesmo tempo.
+
+```bash
+docker compose up -d                                  # MongoDB 7 em replica set, na porta 27017
+uv sync
+uv run python backend/scripts/gerar_dados.py
+uv run python backend/scripts/verificar_gabarito.py
+uv run uvicorn app.main:app --app-dir backend
 ```
 
 Se você já tinha o container antigo, sem replica set, recrie-o com `docker compose up -d --force-recreate` e rode o `gerar_dados.py` de novo.
 
+### Outras opções
+
 Para abrir de outro aparelho da mesma rede (o celular, por exemplo), acrescente `--host 0.0.0.0` ao último comando e acesse `http://<ip-do-computador>:8000`. A interface funciona em telas pequenas.
 
+Para usar outro servidor ou outra porta, defina `MONGO_URI` (padrão `mongodb://localhost:27017/?directConnection=true`) e `MONGO_DB` (padrão `lavagem`).
+
 <details>
-<summary>Sem uv, ou com outro MongoDB</summary>
+<summary>Sem uv</summary>
 
 ```bash
 python -m venv .venv
@@ -70,8 +110,17 @@ pip install fastapi uvicorn pymongo pytest httpx
 ```
 
 Depois, use os mesmos comandos sem o `uv run`.
+</details>
 
-Para apontar para outro servidor, defina `MONGO_URI` (padrão `mongodb://localhost:27017/?directConnection=true`) e `MONGO_DB` (padrão `lavagem`). Sem replica set, a API continua funcionando, mas transferência e estorno deixam de ser atômicos (a resposta traz `"atomica": false`).
+<details>
+<summary>Se algo der errado</summary>
+
+| O que aparece | Causa | O que fazer |
+|---|---|---|
+| "MongoDB indisponível em localhost:27017" | o serviço não está no ar | inicie o serviço do MongoDB (ou `docker compose up -d`) |
+| "Replica set não iniciado" no topo da interface | `replSetName` configurado, mas `rs.initiate()` nunca rodou; o `mongod` recusa escritas | `uv run python backend/scripts/iniciar_replica_set.py` |
+| "sem transações" no topo da interface | `mongod` sem replica set | opcional: habilite o replica set (passo 2) |
+| erro ao subir o Docker na porta 27017 | o MongoDB local já usa a porta | pare um dos dois |
 </details>
 
 ## Usando a interface
@@ -155,7 +204,7 @@ Daqui para baixo, o detalhe de como o MongoDB é usado. O [relatório em PDF](do
 
 - **Navegador:** página única em Mithril.js 2, sem etapa de build. O d3-force calcula só a posição dos nós; o desenho e a animação são em SVG.
 - **API:** Python 3.12, FastAPI, pymongo (síncrono) e Pydantic v2. Valida os parâmetros, monta a pipeline, executa e devolve o resultado **junto com a pipeline** e as estatísticas (tempo, documentos examinados).
-- **MongoDB 7** em Docker, como replica set de um único nó (`rs0`), exigência das transações multi-documento.
+- **MongoDB 7**, instalado na máquina (padrão) ou em Docker, de preferência como replica set de um único nó (`rs0`), exigência das transações multi-documento. Sem replica set, tudo funciona, mas as escritas deixam de ser atômicas.
 
 ## Modelo de dados
 
@@ -424,7 +473,15 @@ with cliente.start_session() as sessao:
 
 O estorno faz o caminho inverso, também numa transação: `find_one_and_delete` na transferência, débito no destino (se tiver saldo) e crédito na origem.
 
-**Por que o replica set.** O MongoDB só aceita transações multi-documento em replica set (ou cluster com shards). O `docker-compose.yml` sobe um replica set de um nó e o healthcheck o inicia na primeira vez:
+**Por que o replica set.** O MongoDB só aceita transações multi-documento em replica set (ou cluster com shards), porque elas dependem do *oplog* e das sessões lógicas. Basta um replica set de um único nó.
+
+**MongoDB instalado na máquina (padrão).** O `mongod` instalado sobe como *standalone*. Com `replication.replSetName: rs0` no arquivo de configuração, ele passa a ser membro de um replica set, mas só aceita escritas depois do `rs.initiate()`. O `backend/scripts/iniciar_replica_set.py` faz isso pelo driver, lendo do próprio servidor o nome do replica set e a porta (`getCmdLineOpts`):
+
+```python
+c.admin.command("replSetInitiate", {"_id": "rs0", "members": [{"_id": 0, "host": "localhost:27017"}]})
+```
+
+**Docker (alternativa).** O `docker-compose.yml` sobe o servidor com `--replSet rs0` e o healthcheck o inicia na primeira vez:
 
 ```yaml
 services:
@@ -436,7 +493,18 @@ services:
              "try { rs.status().ok } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'localhost:27017'}]}).ok }"]
 ```
 
-A API conecta com `mongodb://localhost:27017/?directConnection=true`, para falar direto com o nó em vez de seguir o endereço anunciado pelo replica set. Sem replica set, a API faz os mesmos passos em sequência, desfaz à mão o que der e responde `"atomica": false`; a aba Contas mostra se a última escrita foi atômica.
+A API conecta com `mongodb://localhost:27017/?directConnection=true` nos dois casos, para falar direto com o nó em vez de seguir o endereço anunciado pelo replica set.
+
+**Os quatro modos do servidor.** `db.modo_servidor()` classifica o servidor pela resposta do comando `hello`, e o `/api/saude` informa o modo e se as transferências são atômicas:
+
+| Modo | Como aparece no `hello` | Comportamento da API |
+|---|---|---|
+| `replica_set` | tem `setName` | transferência e estorno em transação (`"atomica": true`) |
+| `sharded` | `msg: "isdbgrid"` (mongos) | idem |
+| `standalone` | sem `setName` nem `isreplicaset` | passos em sequência com compensação manual (`"atomica": false`) |
+| `replica_set_nao_iniciado` | `isreplicaset: true`, sem `setName` | o `mongod` recusa escritas; a API responde 503 explicando como iniciar |
+
+A aba Contas mostra se a última escrita foi atômica.
 
 ## Validação de esquema (`$jsonSchema`)
 
@@ -483,7 +551,7 @@ backend/
     crud/             rotas de escrita: contas, transações e casos
     consultas/        uma pipeline por pergunta
     explain.py        resumo do explain() e comparação com/sem índice
-  scripts/            gerador de dados e verificação do gabarito
+  scripts/            gerador de dados, verificação do gabarito e iniciar_replica_set.py
   tests/              testes com um mini-grafo de 10 contas
 frontend/
   index.html          página única, sem etapa de build
@@ -493,17 +561,19 @@ frontend/
 docs/
   relatorio/          relatório (HTML e PDF)
   figuras/            figuras SVG usadas aqui e no relatório
-docker-compose.yml    MongoDB (replica set de um nó)
+docker-compose.yml    alternativa: MongoDB em Docker (replica set de um nó)
 ```
 
 ## Testes
 
 ```bash
-uv run pytest                                          # 78 testes
+uv run pytest                                          # 91 testes
 uv run python backend/scripts/verificar_gabarito.py    # confere os casos plantados
 ```
 
-Os testes rodam contra um MongoDB real, num banco `lavagem_test` com um mini-grafo em que cada esquema aparece uma vez, e o apagam no final. Cobrem as cinco consultas, o `$facet`, a busca textual, o CRUD, a atomicidade da transferência (transferir para uma conta inexistente não altera o saldo da origem), o fallback sem replica set e os validadores (erro 121).
+Os testes rodam contra um MongoDB real, num banco `lavagem_test` com um mini-grafo em que cada esquema aparece uma vez, e o apagam no final. Cobrem as cinco consultas, o `$facet`, a busca textual, o CRUD, a atomicidade da transferência (transferir para uma conta inexistente não altera o saldo da origem), o fallback sem replica set, a detecção do modo do servidor (standalone, replica set, replica set não iniciado) e os validadores (erro 121).
+
+A suíte passa nos dois jeitos de rodar: contra um `mongod` sem replica set, os testes de transferência esperam `"atomica": false` e o caminho de compensação; com replica set, esperam a transação. Para rodar contra outro servidor, defina `MONGO_URI`.
 
 ## Gerando o PDF do relatório
 

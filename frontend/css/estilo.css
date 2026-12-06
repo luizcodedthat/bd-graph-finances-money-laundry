@@ -135,6 +135,13 @@ h1 { font: 600 21px/1.1 var(--titulo); margin: 0; letter-spacing: 0.2px; }
 .saude b { font: 600 14.5px var(--titulo); color: var(--texto); font-variant-numeric: tabular-nums; }
 .saude .ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--mudo); }
 .saude.ok .ponto { background: var(--bom); box-shadow: 0 0 0 3px rgba(95, 217, 154, 0.18); }
+.saude-aviso {
+  font-size: 12px;
+  color: var(--sinal);
+  border: 1px solid rgba(255, 138, 76, 0.6);
+  border-radius: 999px;
+  padding: 0 8px;
+}
 .saude.ruim { color: #ffc9ce; border-color: rgba(255, 93, 108, 0.6); }
 .saude.ruim .ponto { background: var(--perigo); }
 
