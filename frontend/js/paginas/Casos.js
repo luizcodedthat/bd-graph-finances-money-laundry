@@ -91,7 +91,9 @@ async function escrever(acao) {
 async function recarregar(id, textoOk) {
   const ok = await abrir(id, { limparMsg: false });
   await carregarLista();
-  if (ok) avisar("ok", textoOk);
+  if (ok) {
+    if (!st.msg) avisar("ok", textoOk); // não esconde uma falha ao recarregar a lista
+  }
   else avisar("erro", `Feito no servidor, mas não consegui recarregar o caso (${st.msg.texto}).`);
 }
 
@@ -123,7 +125,7 @@ function excluir() {
     await api.excluirCaso(c.id);
     st.atual = null;
     await carregarLista();
-    avisar("ok", "Caso excluído.");
+    if (!st.msg) avisar("ok", "Caso excluído.");
   });
 }
 

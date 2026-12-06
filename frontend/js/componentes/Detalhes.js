@@ -79,6 +79,9 @@ const TabelaFluxo = {
   },
 };
 
+// Limites da API (backend/app/crud/casos.py e contas.py).
+const LIMITE = { casoContas: 50, casoTransacoes: 500, loteContas: 100 };
+
 const PADRAO_DA_CONSULTA = {
   rastrear: "camadas",
   origem: "origem",
@@ -119,7 +122,24 @@ async function agir(r, slot, acao) {
   }
 }
 
+// Texto do problema quando o escopo passa do limite da API (ou null se cabe).
+function excedeu(r, limiteContas, limiteTransacoes) {
+  const { contas, transacoes } = escopo(r);
+  const dica = "Selecione um achado ou reduza os saltos.";
+  if (contas.length > limiteContas)
+    return `Resultado grande demais: ${contas.length} contas (limite ${limiteContas}). ${dica}`;
+  if (limiteTransacoes && transacoes.length > limiteTransacoes)
+    return `Resultado grande demais: ${transacoes.length} transações (limite ${limiteTransacoes}). ${dica}`;
+  return null;
+}
+
 function salvarCaso(r) {
+  const problema = excedeu(r, LIMITE.casoContas, LIMITE.casoTransacoes);
+  if (problema) {
+    ac.caso = { tipo: "erro", texto: problema, r };
+    m.redraw();
+    return;
+  }
   const { grupo, contas, transacoes } = escopo(r);
   const titulo = window.prompt("Título do caso:", tituloSugerido(r, grupo));
   if (titulo === null) return;
@@ -140,6 +160,12 @@ function salvarCaso(r) {
 }
 
 function observar(r) {
+  const problema = excedeu(r, LIMITE.loteContas, 0);
+  if (problema) {
+    ac.obs = { tipo: "erro", texto: problema, r };
+    m.redraw();
+    return;
+  }
   const { contas } = escopo(r);
   return agir(r, "obs", async () => {
     const res = await api.alterarContasEmLote(contas, "em_observacao");
