@@ -151,7 +151,7 @@ function Filtros() {
 
 function Lista() {
   let corpo;
-  if (!st.lista) corpo = m("p.mudo", "Carregando casos…");
+  if (!st.lista) corpo = m("p.mudo", st.carregando ? "Carregando casos…" : "Lista indisponível. Use \"atualizar\".");
   else if (!st.lista.length) corpo = m("p.mudo", "Nenhum caso salvo. Rode uma consulta e use \"Salvar como caso\".");
   else
     corpo = m(".explain", [
@@ -278,7 +278,12 @@ function Detalhe(c) {
       ["Valor total", m("span.saldo", brl(c.valor_total_centavos))],
       ["Criado em", dia(c.criado_em)],
       ["Contas", num(c.contas.length)],
-      ["Transações", num(c.transacoes.length)],
+      [
+        "Transações",
+        c.transacoes_info.length === c.transacoes.length
+          ? num(c.transacoes_info.length)
+          : [num(c.transacoes_info.length), m("small.mudo", ` (${num(c.transacoes.length - c.transacoes_info.length)} removidas por estorno)`)],
+      ],
       ["Atualizado em", dia(c.atualizado_em)],
     ].map(([r, v]) => m(".ficha-item", [m(".resumo-rotulo", r), m(".ficha-valor", v)]))),
     Notas(c),
@@ -291,7 +296,12 @@ function Detalhe(c) {
 }
 
 export const Casos = {
-  oninit: carregarLista,
+  oninit() {
+    // o estado sobrevive à troca de aba: recarrega a lista e o caso aberto
+    st.msg = null;
+    carregarLista();
+    if (st.atual) abrir(st.atual.id);
+  },
   view() {
     return m(".pagina.casos", [
       m(".pagina-topo", m("div", [m("h2.pagina-titulo", PAGINAS.casos.titulo), m("p.pergunta", PAGINAS.casos.pergunta)])),

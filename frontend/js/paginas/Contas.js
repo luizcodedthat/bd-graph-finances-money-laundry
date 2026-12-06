@@ -140,6 +140,7 @@ function criar() {
     });
     st.nova = { titular: "", tipo: "PF", pais: "BR", saldo: "" };
     await recarregar(c.id, `Conta ${c.id} criada.`);
+    acoes.atualizarSaude();
   });
 }
 
@@ -169,6 +170,7 @@ function excluir() {
     st.atual = null;
     st.transferencia = null;
     avisar("ok", `Conta ${id} excluída.`);
+    acoes.atualizarSaude();
   });
 }
 
@@ -189,6 +191,7 @@ function transferir() {
     st.transferencia = { rotulo: "Transferência realizada", ...r };
     f.valor = "";
     await recarregar(origem, `Transferência de ${brl(valor)} realizada.`);
+    acoes.atualizarSaude();
   }).finally(() => {
     st.transferindo = false;
     m.redraw();
@@ -201,6 +204,7 @@ function estornar(t) {
     const r = await api.estornarTransacao(t.id);
     st.transferencia = { rotulo: "Estorno realizado", ...r };
     await recarregar(st.atual.conta.id, "Transação estornada.");
+    acoes.atualizarSaude();
   });
 }
 
@@ -458,6 +462,11 @@ function NovaConta() {
 }
 
 export const Contas = {
+  oninit() {
+    // o estado sobrevive à troca de aba: a conta pode ter mudado (ex.: "colocar em observação")
+    st.msg = null;
+    if (st.atual) abrir(st.atual.conta.id);
+  },
   view() {
     return m(".pagina.contas", [
       m(".pagina-topo", m("div", [m("h2.pagina-titulo", PAGINAS.contas.titulo), m("p.pergunta", PAGINAS.contas.pergunta)])),

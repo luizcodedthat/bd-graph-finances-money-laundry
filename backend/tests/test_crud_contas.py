@@ -139,3 +139,33 @@ def test_estorno_com_saldo_insuficiente_mantem_a_transacao(banco_mutavel, client
 def test_estorno_de_id_inexistente_ou_invalido(banco_mutavel, cliente):
     assert cliente.delete(f"/api/transacoes/{ObjectId()}").status_code == 404
     assert cliente.delete("/api/transacoes/nao-e-um-id").status_code == 404
+
+
+def test_valores_acima_do_limite_dao_422(banco_mutavel, cliente):
+    assert _transferir(cliente, valor=10**19).status_code == 422
+    r = cliente.post("/api/contas", json={"titular": "X", "tipo": "PF", "saldo_centavos": 10**19})
+    assert r.status_code == 422
+
+
+def test_sem_replica_set_transferencia_nao_e_atomica(banco_mutavel, cliente, monkeypatch):
+    monkeypatch.setattr(db, "suporta_transacoes", lambda: False)
+    r = _transferir(cliente, valor=100_000)
+    assert r.status_code == 201 and r.json()["atomica"] is False
+    assert _saldo("A") == 9_900_000 and _saldo("B") == 10_100_000
+
+
+def test_sem_replica_set_destino_inexistente_compensa_o_debito(banco_mutavel, cliente, monkeypatch):
+    monkeypatch.setattr(db, "suporta_transacoes", lambda: False)
+    assert _transferir(cliente, destino="ZZZ").status_code == 404
+    assert _saldo("A") == 10_000_000
+    assert db.banco()[db.TRANSACOES].count_documents({}) == 23
+
+
+def test_sem_replica_set_estorno_sem_saldo_mantem_a_transacao(banco_mutavel, cliente, monkeypatch):
+    criada = _transferir(cliente, valor=100_000).json()["transacao"]
+    db.banco()[db.CONTAS].update_one({"_id": "B"}, {"$set": {"saldo_centavos": 0}})
+    monkeypatch.setattr(db, "suporta_transacoes", lambda: False)
+    r = cliente.delete(f"/api/transacoes/{criada['id']}")
+    assert r.status_code == 409
+    assert db.banco()[db.TRANSACOES].count_documents({"_id": ObjectId(criada["id"])}) == 1
+    assert _saldo("A") == 9_900_000 and _saldo("B") == 0

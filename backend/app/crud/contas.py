@@ -36,7 +36,7 @@ class NovaConta(BaseModel):
     titular: str = Field(min_length=1, max_length=120)
     tipo: Literal["PF", "PJ"]
     pais: str = Field("BR", pattern=r"^[A-Z]{2}$")
-    saldo_centavos: int = Field(0, ge=0)
+    saldo_centavos: int = Field(0, ge=0, le=1_000_000_000_000_000)
 
 
 class EdicaoConta(BaseModel):

@@ -132,6 +132,8 @@ Com os dados padrão (semente 42), os casos plantados estão nestas contas:
 8. **Ciclos** de novo: selecione um ciclo e clique em **Salvar como caso**. Abra o caso na aba **Casos**, mude o status e acrescente uma nota.
 9. **Contas**, modo regex, busque `silva` e clique em **Comparar no explain()**. O regex varre a coleção (`COLLSCAN`, 500 documentos examinados). O `$text` usa o índice `titular_text` e examina só os 31 documentos que casam (ele também acha variações da palavra, por isso devolve mais resultados).
 
+Os passos 7 a 9 alteram os dados: transferências criam transações com a data de agora, e estornar uma transação plantada a remove. Para voltar aos dados originais (e esvaziar os casos), rode `uv run python backend/scripts/gerar_dados.py`.
+
 ![A cadeia de camadas a partir de C-0096, com a consulta executada ao lado](docs/rastrear.png)
 
 ## Escrevendo no banco (CRUD)

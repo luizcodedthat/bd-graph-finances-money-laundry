@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import time
 
+from bson import ObjectId
+
 from app import db
 
 
@@ -45,6 +47,8 @@ def test_criar_caso_validacoes(cliente, banco_mutavel):
     r = cliente.post("/api/casos", json={"titulo": "x", "padrao": "outro", "contas": ["A", "ZZ"]})
     assert r.status_code == 404
     assert "ZZ" in r.json()["detail"]
+    r = _criar(cliente, banco_mutavel, transacoes=[str(ObjectId())])
+    assert r.status_code == 404 and "Transações não encontradas" in r.json()["detail"]
     r = _criar(cliente, banco_mutavel, transacoes=["nao-e-id"])
     assert r.status_code == 422
     r = _criar(cliente, banco_mutavel, padrao="golpe")

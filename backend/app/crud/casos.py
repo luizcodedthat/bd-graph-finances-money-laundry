@@ -74,6 +74,12 @@ def criar_caso(corpo: NovoCaso) -> dict:
     if faltam:
         raise HTTPException(status_code=404, detail=f"Contas não encontradas: {', '.join(faltam)}")
     ids = [ObjectId(t) for t in dict.fromkeys(corpo.transacoes)]
+    achadas = {d["_id"] for d in b[db.TRANSACOES].find({"_id": {"$in": ids}}, {"_id": 1})}
+    sumiram = [str(i) for i in ids if i not in achadas]
+    if sumiram:
+        raise HTTPException(
+            status_code=404, detail=f"Transações não encontradas: {', '.join(sumiram)}"
+        )
     total = list(
         b[db.TRANSACOES].aggregate(
             [

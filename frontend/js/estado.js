@@ -160,13 +160,17 @@ function paramsDaApi(nome) {
 }
 
 export const acoes = {
-  async iniciar() {
+  async atualizarSaude() {
     try {
       estado.saude = await api.saude();
     } catch (e) {
       estado.saude = { ok: false, erro: e.message };
     }
     m.redraw();
+  },
+
+  iniciar() {
+    return acoes.atualizarSaude();
   },
 
   abrirPagina(nome) {

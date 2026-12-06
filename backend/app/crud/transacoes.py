@@ -22,7 +22,7 @@ router = APIRouter(prefix="/api")
 class NovaTransacao(BaseModel):
     origem: str = Field(min_length=1, max_length=32)
     destino: str = Field(min_length=1, max_length=32)
-    valor_centavos: int = Field(ge=1)
+    valor_centavos: int = Field(ge=1, le=1_000_000_000_000_000)
     canal: Literal["PIX", "TED", "BOLETO", "DINHEIRO"]
     data: datetime | None = None
 
@@ -124,8 +124,12 @@ def estornar_transacao(transacao_id: str) -> dict:
             raise HTTPException(status_code=404, detail="Transação não encontrada")
         valor = t["valor_centavos"]
 
-        def refazer() -> None:
+        def refazer(devolver_destino: bool = False) -> None:
             if sessao is None:  # sem transação: recria a transação apagada
+                if devolver_destino:
+                    b[db.CONTAS].update_one(
+                        {"_id": t["destino"]}, {"$inc": {"saldo_centavos": valor}}
+                    )
                 b[db.TRANSACOES].insert_one(t)
 
         debito = b[db.CONTAS].update_one(
@@ -139,9 +143,13 @@ def estornar_transacao(transacao_id: str) -> dict:
                 status_code=409,
                 detail=f"Saldo da conta {t['destino']} insuficiente para o estorno",
             )
-        b[db.CONTAS].update_one(
-            {"_id": t["origem"]}, {"$inc": {"saldo_centavos": valor}}, session=sessao
-        )
+        try:
+            b[db.CONTAS].update_one(
+                {"_id": t["origem"]}, {"$inc": {"saldo_centavos": valor}}, session=sessao
+            )
+        except Exception:
+            refazer(devolver_destino=True)
+            raise
         return t
 
     estornada, atomica = _executar(passos)
