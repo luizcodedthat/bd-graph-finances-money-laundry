@@ -6,6 +6,8 @@
 
 Mini-projeto da disciplina de Tópicos Avançados em Banco de Dados. Toda a investigação é feita **dentro do banco**, com consultas de agregação do MongoDB. A tela mostra a consulta que rodou, quanto tempo levou e como o banco a executou.
 
+Além de ler, a interface também **escreve** no banco: cadastra contas, transfere dinheiro, estorna e guarda achados como casos. As escritas usam comandos diferentes do MongoDB, listados em "Escrevendo no banco (CRUD)".
+
 ## A ideia em um minuto
 
 Lavar dinheiro é fazer dinheiro de origem ilegal parecer legítimo. Para isso, ele é passado por muitas contas, dividido em pedaços ou mandado numa volta que termina onde começou.
@@ -19,6 +21,9 @@ Se cada **conta** é um ponto e cada **transferência** é uma seta entre dois p
 | **Ciclos** | Tem dinheiro saindo e voltando para a mesma conta? | *Round-tripping*: a volta que transforma dinheiro sujo em "receita" |
 | **Fracionamento** | Quem faz várias transferências logo abaixo do limite no mesmo dia? | *Smurfing*: fatiar o valor para não ser comunicado às autoridades |
 | **Pontes** | Quem recebe muito e repassa quase tudo em seguida? | Conta laranja: só serve de passagem |
+| **Visão geral** | Como o dinheiro circula na base? | Contexto: quem mais movimenta, por canal, por tipo e por semana |
+| **Contas** | Quem é esta conta, quanto tem e o que ela movimentou? | Cadastro, transferência e estorno (escrita) |
+| **Casos** | Quais achados já foram salvos para investigar? | Anotações e acompanhamento de cada caso |
 
 Os dados são gerados por um script: 500 contas e cerca de 4 mil transferências em 90 dias. Quase tudo é movimento comum. No meio, o gerador **planta** alguns casos de cada esquema e anota onde estão, para conferir se as consultas os encontram.
 
@@ -27,12 +32,20 @@ Os dados são gerados por um script: 500 contas e cerca de 4 mil transferências
 Você precisa de [Docker](https://docs.docker.com/get-docker/) (para o MongoDB) e [uv](https://docs.astral.sh/uv/) (para o Python 3.12).
 
 ```bash
-docker compose up -d                                  # sobe o MongoDB 7
+docker compose up -d                                  # sobe o MongoDB 7 (como replica set de um nó)
 uv sync                                               # instala as dependências
 uv run python backend/scripts/gerar_dados.py          # cria os dados (leva menos de 1 s)
 uv run python backend/scripts/verificar_gabarito.py   # confere se tudo é encontrado
 uv run uvicorn app.main:app --app-dir backend         # abre em http://localhost:8000
 ```
+
+O compose sobe o MongoDB com `--replSet rs0` e inicia o replica set sozinho (o healthcheck roda `rs.initiate`). Ele é necessário para as **transações multi-documento** (ver "Escrevendo no banco"). Se você já tinha o container antigo, sem replica set, recrie-o:
+
+```bash
+docker compose up -d --force-recreate
+```
+
+O volume `mongo-dados` é mantido, mas o banco precisa ser repopulado (`gerar_dados.py`): veja o aviso em "Dados".
 
 Para abrir de outro aparelho da mesma rede (o celular, por exemplo), acrescente `--host 0.0.0.0` ao último comando e acesse `http://<ip-do-computador>:8000`. A interface funciona em telas pequenas.
 
@@ -47,7 +60,7 @@ pip install fastapi uvicorn pymongo pytest httpx
 
 Depois, use os mesmos comandos sem o `uv run`.
 
-Para apontar para outro servidor, defina `MONGO_URI` (padrão `mongodb://localhost:27017`) e `MONGO_DB` (padrão `lavagem`).
+Para apontar para outro servidor, defina `MONGO_URI` (padrão `mongodb://localhost:27017/?directConnection=true`) e `MONGO_DB` (padrão `lavagem`). O `directConnection=true` faz o driver falar direto com o `localhost:27017`, em vez de seguir o endereço que o replica set anuncia. Sem replica set, a API continua funcionando, mas transferência e estorno deixam de ser atômicos (a resposta traz `"atomica": false`).
 </details>
 
 ## Usando a interface
@@ -55,6 +68,18 @@ Para apontar para outro servidor, defina `MONGO_URI` (padrão `mongodb://localho
 1. Escolha uma **aba** no topo. Cada uma faz uma pergunta.
 2. Ajuste os campos, se quiser. Todos vêm preenchidos com valores que funcionam.
 3. Clique em **Ir**.
+
+As cinco primeiras abas (Rastrear a Pontes) desenham um grafo. As outras três são páginas próprias:
+
+- **Visão geral:** painel com os totais (transações, volume, ticket médio, período), os rankings de quem mais movimentou, enviou e recebeu, e o volume por canal, por tipo de titular, por país de destino e por semana. Um seletor **Top** (5, 10 ou 20) define o tamanho dos rankings. Clicar numa conta do ranking rastreia a partir dela. A pipeline (um único `$facet`) fica numa seção recolhida no fim da página.
+- **Contas:** busca por id ou titular (modo **regex** ou **texto**, e o botão **Comparar no explain()**), ficha da conta com saldo, totais enviados e recebidos, **status** e notas, extrato das 20 últimas transações com botão **Estornar**, formulário de **nova transferência** e de **nova conta**, e **Excluir conta**.
+- **Casos:** lista dos casos salvos (filtro por status e por padrão), com detalhe do caso selecionado: título, status, notas, contas e transações. Dá para renomear, mudar o status, acrescentar notas e excluir.
+
+![Visão geral: totais e rankings calculados por um único $facet](docs/visao-geral.png)
+
+![Contas: ficha da conta C-0149, com saldo, status, notas e extrato](docs/contas.png)
+
+Nas abas de grafo, o painel de detalhes tem dois botões: **Salvar como caso** (guarda o resultado, ou o achado selecionado, na aba Casos) e **Colocar contas em observação** (muda o status das contas do resultado). Os dois respeitam os limites da API: até 50 contas e 500 transações por caso, e 100 contas por lote.
 
 O grafo aparece e o dinheiro é revelado **salto a salto** (um salto é uma transferência no caminho). O botão ⓘ explica o esquema que a aba procura.
 
@@ -102,8 +127,55 @@ Com os dados padrão (semente 42), os casos plantados estão nestas contas:
 3. **Ciclos** com os valores padrão. Clique em cada achado da lista para destacá-lo.
 4. **Fracionamento** e **Pontes** com os valores padrão.
 5. Dê duplo clique em qualquer conta para rastrear a partir dela.
+6. **Visão geral:** mostra o contexto da base inteira, calculado por uma única agregação com `$facet`.
+7. **Contas:** abra `C-0149` e transfira mais do que o saldo dela. A API responde **409** ("Saldo insuficiente") e nada muda: nem o saldo, nem o extrato. Depois faça uma transferência com saldo e veja os dois saldos mudarem juntos.
+8. **Ciclos** de novo: selecione um ciclo e clique em **Salvar como caso**. Abra o caso na aba **Casos**, mude o status e acrescente uma nota.
+9. **Contas**, modo regex, busque `silva` e clique em **Comparar no explain()**. O regex varre a coleção (`COLLSCAN`, 500 documentos examinados). O `$text` usa o índice `titular_text` e examina só os 31 documentos que casam (ele também acha variações da palavra, por isso devolve mais resultados).
 
 ![A cadeia de camadas a partir de C-0096, com a consulta executada ao lado](docs/rastrear.png)
+
+## Escrevendo no banco (CRUD)
+
+Cada operação da interface usa um comando diferente do MongoDB. A API fica em `backend/app/crud/`.
+
+| Operação | Rota | Comando do MongoDB |
+|---|---|---|
+| Criar conta | `POST /api/contas` (201) | `insert_one` (o id `C-NNNN` é o próximo da sequência) |
+| Abrir conta, com totais e extrato | `GET /api/contas/{id}` | `find_one` + `aggregate` (`$group` dos totais) + `find` ordenado, limite 20 |
+| Buscar contas | `GET /api/contas?q=&modo=regex\|texto` | `find` com `$regex` ou `$text` (ordenado por `textScore`) |
+| Comparar as buscas | `GET /api/contas/explain-busca?q=` | `explain` de cada `find` |
+| Editar titular, status ou nota | `PATCH /api/contas/{id}` | `find_one_and_update` com `$set` e `$push` (nota) |
+| Mudar o status de várias contas | `PATCH /api/contas` | `update_many` com `$set`, filtro `$in`. Resposta: `{encontradas, alteradas}` |
+| Excluir conta | `DELETE /api/contas/{id}` (204) | `delete_one` (só se não houver transações) |
+| Transferir | `POST /api/transacoes` (201) | **transação multi-documento**: `update_one` com `$inc` (débito), `update_one` com `$inc` (crédito) e `insert_one` |
+| Estornar | `DELETE /api/transacoes/{id}` | **transação multi-documento**: `find_one_and_delete` e dois `update_one` com `$inc` |
+| Criar caso | `POST /api/casos` (201) | `aggregate` (`$group` soma o valor) + `insert_one` |
+| Listar casos | `GET /api/casos?status=&padrao=&limite=` | `aggregate` (`$match`, `$sort`, `$limit`, `$addFields` com `$size`) |
+| Abrir caso | `GET /api/casos/{id}` | `aggregate` com dois `$lookup` (contas e transações) |
+| Editar caso | `PATCH /api/casos/{id}` | `find_one_and_update` com `$set` e `$push` (nota) |
+| Excluir caso | `DELETE /api/casos/{id}` (204) | `delete_one` |
+
+**Limites e erros.** Titular e título do caso: até 120 caracteres. Nota: de 1 a 500. Caso: 1 a 50 contas e até 500 transações. Lote de contas: 1 a 100. Valores em centavos inteiros. Os erros vêm como `{"detail": "..."}`:
+
+| Código | Quando |
+|---|---|
+| 404 | conta, transação ou caso inexistente |
+| 409 | saldo insuficiente, conta bloqueada, exclusão de conta que tem transações, estorno sem saldo no destino |
+| 422 | entrada inválida (por exemplo, origem igual ao destino, valor menor que 1, nenhum campo na edição) |
+
+**Por que transferência e estorno usam transação.** Transferir mexe em três documentos: debita a origem, credita o destino e grava a transação. Ou os três acontecem, ou nenhum. Se o débito falha por falta de saldo (o filtro do `update_one` exige `saldo_centavos >= valor` e conta não bloqueada), a API devolve 409 e nada é gravado. O estorno apaga a transação e devolve o valor: o destino é debitado (se tiver saldo) e a origem é creditada.
+
+**Por que o replica set.** O MongoDB só aceita transações multi-documento em replica set (ou cluster com shards). Por isso o compose sobe um replica set de um único nó. Se a API detectar um servidor sem replica set, ela faz as mesmas operações em sequência, desfaz à mão o que der e avisa na resposta com `"atomica": false`. A tela da aba Contas mostra se a última escrita foi atômica.
+
+**Por que a exclusão de conta é bloqueada.** O MongoDB não tem chave estrangeira: nada impede apagar uma conta que ainda aparece em `transacoes`, deixando transações órfãs. A regra fica na API. Se a conta tem transações, a resposta é 409 com a quantidade. Só contas sem movimento podem ser excluídas.
+
+**Validação no banco (`$jsonSchema`).** Cada coleção tem um validador (`validationLevel: strict`, `validationAction: error`), criado em `backend/app/db.py`. O banco recusa o que a API deixar passar:
+
+- `contas`: `saldo_centavos` inteiro e maior ou igual a 0, `tipo` em `PF`/`PJ`, `status` em `ativa`/`em_observacao`/`bloqueada`, `pais` com duas letras maiúsculas.
+- `transacoes`: `valor_centavos` inteiro e maior ou igual a 1, `canal` em `PIX`/`TED`/`BOLETO`/`DINHEIRO`, e um `$expr` (`{$ne: ["$origem", "$destino"]}`) que impede a **autotransferência**. O `$jsonSchema` não compara um campo com outro, por isso essa regra vai em `$expr`.
+- `casos`: `padrao` em `camadas`/`origem`/`ciclo`/`fracionamento`/`ponte`/`outro`, `status` em `aberto`/`em_analise`/`arquivado`, ao menos uma conta.
+
+**Embutir ou referenciar.** Em `casos`, as **notas** ficam **embutidas** (um array dentro do próprio documento), porque só fazem sentido junto do caso e são lidas com ele. As **contas** e as **transações** do caso são **referências** (ids), porque esses documentos existem por conta própria e mudam: o saldo de uma conta não pode ficar copiado dentro do caso. Para mostrar o caso, o `GET /api/casos/{id}` junta tudo com `$lookup`. A lista de casos não precisa disso: usa só `$size` dos arrays.
 
 ## Como funciona
 
@@ -112,13 +184,22 @@ navegador (Mithril.js + d3-force)  ──►  API (FastAPI)  ──►  MongoDB 
         desenha e anima                 monta a pipeline     executa a agregação
 ```
 
-**Dados.** São três coleções:
+**Dados.** São quatro coleções:
 
-- `contas`: os nós do grafo.
+- `contas`: os nós do grafo. Além de `titular`, `tipo`, `pais` e `aberta_em`, têm `saldo_centavos` (inteiro, maior ou igual a 0), `status` (`ativa`, `em_observacao` ou `bloqueada`) e `notas` (array embutido de `{texto, em}`).
 - `transacoes`: as arestas, com origem, destino, valor em **centavos inteiros**, data e canal.
+- `casos`: achados salvos para investigar, com `titulo`, `padrao`, `status` (`aberto`, `em_analise` ou `arquivado`), `contas` e `transacoes` (listas de ids), `valor_total_centavos`, `parametros`, `notas`, `criado_em` e `atualizado_em`.
 - `gabarito`: o que o gerador plantou. As consultas nunca a leem; só o `verificar_gabarito.py` usa.
 
-Os índices são `{origem, data}`, `{destino, data}`, `{data}` e `{valor_centavos}`.
+Os índices são:
+
+- `transacoes`: `{origem, data}`, `{destino, data}`, `{data}` e `{valor_centavos}`.
+- `contas`: índice de **texto** `titular_text` em `titular` (idioma português), usado pela busca em modo `texto`.
+- `casos`: `{status, criado_em: -1}`, para a lista filtrada por status, do mais novo ao mais antigo.
+
+O gerador sorteia o `saldo_centavos` (de R$ 500 a R$ 50 mil para PF e de R$ 10 mil a R$ 500 mil para PJ) com um gerador à parte, sem mudar as contas plantadas. Todas as contas começam `ativa` e sem notas.
+
+> **Banco criado antes desta versão:** as contas antigas não têm `saldo_centavos` nem `status`, e o validador recusa atualizá-las. Rode `uv run python backend/scripts/gerar_dados.py` de novo. Ele apaga as quatro coleções e as recria já com os validadores e os índices.
 
 **Consultas.** Cada uma fica em `backend/app/consultas/` e monta uma pipeline de agregação:
 
@@ -129,15 +210,18 @@ Os índices são `{origem, data}`, `{destino, data}`, `{data}` e `{valor_centavo
 | Ciclos | `$group` para achar candidatas, `$graphLookup` e `$match` com `$expr` |
 | Fracionamento | `$match` na faixa de valor e `$group` por conta e dia (`$dateTrunc`) |
 | Pontes | `$group` das entradas, `$unionWith` das saídas, `$group` e razão saída/entrada |
+| Visão geral | Um único `$facet` com sub-pipelines: resumo, por canal, três rankings (`$group`, `$sort`, `$limit`, `$lookup` das contas), por tipo e por país, e por semana (`$dateTrunc`) |
 
-A resposta da API traz o resultado e a pipeline que o produziu. Os valores monetários da API estão sempre em centavos.
+A resposta da API traz o resultado e a pipeline que o produziu. Os valores monetários da API estão sempre em centavos. A Visão geral é `GET /api/visao-geral?top=10` (`top` de 1 a 50) e o `/api/explain` também aceita `consulta=visao_geral`.
 
 ### Estrutura das pastas
 
 ```text
 backend/
   app/
-    main.py           rotas da API
+    main.py           rotas da API (consultas e busca de contas)
+    db.py             conexão, validadores $jsonSchema e índices
+    crud/             rotas de escrita: contas, transações e casos
     consultas/        uma pipeline por pergunta
     explain.py        resumo do explain() e comparação com/sem índice
   scripts/            gerador de dados e verificação do gabarito
@@ -145,8 +229,9 @@ backend/
 frontend/
   index.html          página única, sem etapa de build
   js/                 estado, chamadas à API e componentes
+    paginas/          Visão geral, Contas e Casos
   css/                tema escuro e layout para celular
-docker-compose.yml    MongoDB
+docker-compose.yml    MongoDB (replica set de um nó)
 ```
 
 ### Testes
