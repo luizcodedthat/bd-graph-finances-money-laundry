@@ -22,6 +22,7 @@ const st = {
   atual: null, // resposta de /api/contas/{id}
   carregando: false,
   ocupado: false, // há uma escrita em andamento
+  transferindo: false, // a escrita em andamento é uma transferência
   msg: null, // {tipo: "ok" | "erro", texto}
   transferencia: null, // resultado da última transferência/estorno
   nota: "",
@@ -29,12 +30,15 @@ const st = {
   transf: { destino: "", valor: "", canal: "PIX" },
 };
 
-// "1.234,56" ou "1234.56" -> centavos inteiros; NaN se inválido.
+// Dinheiro em pt-BR ("1.234,56", "1500,5", "1.500", "12.5") -> centavos inteiros; NaN se inválido.
+// Ponto seguido de exatamente 3 dígitos é separador de milhar; senão, é decimal.
 function centavos(texto) {
   const t = String(texto).trim();
-  if (!t) return NaN;
-  const v = Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t);
-  return Number.isFinite(v) ? Math.round(v * 100) : NaN;
+  let n;
+  if (/^\d{1,3}(\.\d{3})*(,\d{1,2})?$/.test(t) || /^\d+(,\d{1,2})?$/.test(t)) n = t.replace(/\./g, "").replace(",", ".");
+  else if (/^\d+\.\d{1,2}$/.test(t)) n = t;
+  else return NaN;
+  return Math.round(Number(n) * 100);
 }
 
 const avisar = (tipo, texto) => {
@@ -43,6 +47,7 @@ const avisar = (tipo, texto) => {
 
 // Executa uma escrita: bloqueia os botões, mostra erro ou sucesso e redesenha.
 async function escrever(acao) {
+  if (st.ocupado) return;
   st.ocupado = true;
   st.msg = null;
   m.redraw();
@@ -56,20 +61,32 @@ async function escrever(acao) {
   }
 }
 
+// Carrega a conta; devolve true se deu certo (em erro, a mensagem fica em st.msg).
 async function abrir(id, { limparMsg = true } = {}) {
+  let ok = false;
   st.carregando = true;
   if (limparMsg) st.msg = null;
   m.redraw();
   try {
-    st.atual = await api.conta(id);
+    const d = await api.conta(id);
+    if (!st.atual || st.atual.conta.id !== d.conta.id) st.transferencia = null;
+    st.atual = d;
     st.transf.destino = "";
     st.nota = "";
+    ok = true;
   } catch (e) {
     avisar("erro", e.message);
   } finally {
     st.carregando = false;
     m.redraw();
   }
+  return ok;
+}
+
+// Recarrega a conta depois de uma escrita bem-sucedida e avisa o resultado de verdade.
+async function recarregar(id, textoOk) {
+  if (await abrir(id, { limparMsg: false })) avisar("ok", textoOk);
+  else avisar("erro", `Feito no servidor, mas não consegui recarregar a conta (${st.msg.texto}). Abra a conta de novo.`);
 }
 
 let espera = null;
@@ -122,8 +139,7 @@ function criar() {
       saldo_centavos: saldo,
     });
     st.nova = { titular: "", tipo: "PF", pais: "BR", saldo: "" };
-    await abrir(c.id, { limparMsg: false });
-    avisar("ok", `Conta ${c.id} criada.`);
+    await recarregar(c.id, `Conta ${c.id} criada.`);
   });
 }
 
@@ -162,6 +178,7 @@ function transferir() {
   const valor = centavos(f.valor);
   if (!f.destino.trim()) return avisar("erro", "Informe a conta de destino.");
   if (Number.isNaN(valor) || valor <= 0) return avisar("erro", "Informe um valor maior que zero.");
+  st.transferindo = true;
   return escrever(async () => {
     const r = await api.criarTransacao({
       origem,
@@ -171,8 +188,10 @@ function transferir() {
     });
     st.transferencia = { rotulo: "Transferência realizada", ...r };
     f.valor = "";
-    await abrir(origem, { limparMsg: false });
-    avisar("ok", `Transferência de ${brl(valor)} realizada.`);
+    await recarregar(origem, `Transferência de ${brl(valor)} realizada.`);
+  }).finally(() => {
+    st.transferindo = false;
+    m.redraw();
   });
 }
 
@@ -181,8 +200,7 @@ function estornar(t) {
   return escrever(async () => {
     const r = await api.estornarTransacao(t.id);
     st.transferencia = { rotulo: "Estorno realizado", ...r };
-    await abrir(st.atual.conta.id, { limparMsg: false });
-    avisar("ok", "Transação estornada.");
+    await recarregar(st.atual.conta.id, "Transação estornada.");
   });
 }
 
@@ -391,7 +409,7 @@ function Transferencia(d) {
             CANAIS.map((c) => m("option", { value: c, selected: c === f.canal }, c)),
           ),
         ),
-        m("button.ir[type=submit]", { disabled: st.ocupado }, st.ocupado ? "Enviando…" : "Transferir"),
+        m("button.ir[type=submit]", { disabled: st.ocupado }, st.transferindo ? "Enviando…" : "Transferir"),
       ],
     ),
     r ? Resultado(r) : null,
