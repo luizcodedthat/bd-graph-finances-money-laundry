@@ -32,7 +32,7 @@ VALOR_MIN_VARREDURA = 100_000  # R$ 1.000: abaixo disso a varredura de ciclos fi
 @asynccontextmanager
 async def _ciclo_de_vida(_: FastAPI):
     try:
-        db.criar_indices()
+        db.preparar_banco()
     except PyMongoError:
         pass  # o banco pode não estar no ar ainda; /api/saude avisa
     yield
