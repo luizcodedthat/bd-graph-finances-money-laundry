@@ -841,10 +841,10 @@ db.contas.updateMany({ _id: { $in: [<span class="s">"C-0020"</span>, <span class
 <section class="capitulo nova-pagina">
 <h1>12. A interface</h1>
 <p>
-  A interface tem oito abas. As cinco primeiras desenham o grafo e o revelam salto a salto: círculos são pessoas
+  A interface tem oito abas, organizadas em dois grupos: <i>Investigar</i>, com as cinco perguntas ao grafo, e <i>Base de dados</i>, com a visão geral, as contas e os casos. As cinco primeiras desenham o grafo e o revelam salto a salto: círculos são pessoas
   físicas, quadrados são empresas, o tamanho do vértice indica quanto dinheiro passou pela conta e a cor indica o salto
   em que ela foi alcançada. O painel à direita mostra a pipeline executada, o resultado, o tempo e o botão
-  <i>Ver explain()</i>. Um duplo clique numa conta rastreia a partir dela.
+  <i>Ver explain()</i>. Um duplo clique numa conta rastreia a partir dela. Com o grafo ainda vazio, o botão <i>Ver um exemplo</i> preenche os parâmetros de um caso plantado e executa a consulta.
 </p>
 <figure>
   <img class="tela" src="../ciclos.png" alt="Ciclos" />
@@ -860,11 +860,11 @@ db.contas.updateMany({ _id: { $in: [<span class="s">"C-0020"</span>, <span class
 </figure>
 <figure>
   <img class="tela" src="../contas.png" alt="Contas" />
-  <figcaption><b>Figura 11.</b> Aba Contas: ficha de <code>C-0149</code> com saldo, status, notas, extrato e os formulários de transferência e de nova conta.</figcaption>
+  <figcaption><b>Figura 11.</b> Aba Contas: ficha de <code>C-0149</code> com saldo, totais, status e notas, ao lado dos formulários de nova conta e de transferência.</figcaption>
 </figure>
 <figure>
   <img class="tela" src="../casos.png" alt="Casos" />
-  <figcaption><b>Figura 12.</b> Aba Casos: um ciclo salvo, em análise, com notas e as contas trazidas pelo <code>$lookup</code>.</figcaption>
+  <figcaption><b>Figura 12.</b> Aba Casos: um ciclo salvo, em análise, com as notas do investigador; as contas e transações do caso são trazidas pelo <code>$lookup</code>.</figcaption>
 </figure>
 <p>
   Nas abas de grafo, o painel de detalhes oferece <i>Salvar como caso</i>, que leva o achado selecionado para a aba

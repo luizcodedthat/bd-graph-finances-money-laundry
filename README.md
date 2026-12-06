@@ -76,9 +76,9 @@ Para apontar para outro servidor, defina `MONGO_URI` (padrão `mongodb://localho
 
 ## Usando a interface
 
-1. Escolha uma **aba** no topo. Cada uma faz uma pergunta.
+1. Escolha uma **aba** no topo. As de **Investigar** fazem uma pergunta ao grafo; as de **Base de dados** abrem páginas de consulta e escrita.
 2. Ajuste os campos, se quiser. Todos vêm preenchidos com valores que funcionam.
-3. Clique em **Ir**.
+3. Clique em **Consultar** (ou em **Ver um exemplo**, com o grafo ainda vazio).
 
 As cinco primeiras abas (Rastrear a Pontes) desenham um grafo e revelam o dinheiro **salto a salto** (um salto é uma transferência no caminho). O botão ⓘ explica o esquema que a aba procura.
 
@@ -101,9 +101,9 @@ As outras três abas são páginas próprias:
 
 ![Visão geral: totais e rankings calculados por um único $facet](docs/visao-geral.png)
 
-![Contas: ficha da conta C-0149, com saldo, status, notas e extrato](docs/contas.png)
+![Contas: ficha da conta C-0149, com saldo e totais, e os formulários de nova conta e de transferência](docs/contas.png)
 
-![Casos: um ciclo salvo, em análise, com notas e as contas do caso](docs/casos.png)
+![Casos: um ciclo salvo, em análise, com as notas do investigador](docs/casos.png)
 
 <details>
 <summary>O que significam os campos</summary>

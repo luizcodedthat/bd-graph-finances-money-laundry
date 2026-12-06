@@ -117,6 +117,15 @@ export const CONSULTAS = {
   },
 };
 
+// Exemplo oferecido no grafo vazio: parâmetros que mostram um caso plantado (semente 42).
+export const EXEMPLOS = {
+  rastrear: { descricao: "Rastrear C-0096 por 5 saltos", params: { conta: "C-0096", saltos: 5 } },
+  origem: { descricao: "Origem de C-0475 por 5 saltos", params: { conta: "C-0475", saltos: 5 } },
+  ciclos: { descricao: "Ciclos na base toda, valores padrão", params: {} },
+  fracionamento: { descricao: "Fracionamento com os valores padrão", params: {} },
+  pontes: { descricao: "Pontes com os valores padrão", params: {} },
+};
+
 // Páginas além das consultas de grafo. Para criar uma: entrada aqui, componente em
 // js/paginas/ e a ligação nome -> componente em app.js (mapa PAGINA_COMPONENTE).
 export const PAGINAS = {
@@ -226,6 +235,12 @@ export const acoes = {
       estado.carregando = false;
       m.redraw();
     }
+  },
+
+  verExemplo() {
+    const ex = EXEMPLOS[estado.consulta];
+    Object.assign(estado.params[estado.consulta], ex.params);
+    acoes.executar();
   },
 
   // Duplo clique num nó: rastreia a partir dele.
