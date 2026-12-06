@@ -122,6 +122,7 @@ export const CONSULTAS = {
 export const PAGINAS = {
   visao_geral: { titulo: "Visão geral", pergunta: "Como o dinheiro circula na base?" },
   contas: { titulo: "Contas", pergunta: "Cadastre, altere e movimente contas" },
+  casos: { titulo: "Casos", pergunta: "Achados salvos para investigar" },
 };
 
 export const estado = {

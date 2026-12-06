@@ -81,6 +81,11 @@ export const api = {
   alterarConta: (id, campos) => enviar("PATCH", `/api/contas/${encodeURIComponent(id)}`, campos),
   alterarContasEmLote: (contas, status) => enviar("PATCH", "/api/contas", { contas, status }),
   excluirConta: (id) => enviar("DELETE", `/api/contas/${encodeURIComponent(id)}`),
+  casos: (filtros) => get("/api/casos", filtros),
+  caso: (id) => get(`/api/casos/${encodeURIComponent(id)}`),
+  criarCaso: (c) => enviar("POST", "/api/casos", c),
+  alterarCaso: (id, campos) => enviar("PATCH", `/api/casos/${encodeURIComponent(id)}`, campos),
+  excluirCaso: (id) => enviar("DELETE", `/api/casos/${encodeURIComponent(id)}`),
   criarTransacao: (t) => enviar("POST", "/api/transacoes", t),
   estornarTransacao: (id) => enviar("DELETE", `/api/transacoes/${encodeURIComponent(id)}`),
 };

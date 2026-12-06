@@ -8,6 +8,7 @@ import { PainelPipeline } from "./componentes/PainelPipeline.js";
 import { Detalhes } from "./componentes/Detalhes.js";
 import { VisaoGeral } from "./paginas/VisaoGeral.js";
 import { Contas } from "./paginas/Contas.js";
+import { Casos } from "./paginas/Casos.js";
 
 const m = window.m;
 
@@ -15,6 +16,7 @@ const m = window.m;
 const PAGINA_COMPONENTE = {
   visao_geral: VisaoGeral,
   contas: Contas,
+  casos: Casos,
 };
 
 const Controles = {

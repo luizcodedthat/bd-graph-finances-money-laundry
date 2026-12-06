@@ -537,3 +537,19 @@ table.fluxo td { font-family: var(--mono); font-size: 12.5px; white-space: nowra
   .ficha { grid-template-columns: 1fr 1fr; }
   .linha-form input.busca { width: 100%; }
 }
+
+/* ------------------------------------------------------------------ página Casos */
+.pagina table.fluxo tr.clicavel { cursor: pointer; }
+.pagina table.fluxo tr.clicavel:hover, table.fluxo tr.selecionada { background: var(--painel-2); }
+.pagina table.fluxo td.titulo-caso { white-space: normal; min-width: 160px; }
+.linha-form input.titulo-edit { width: 320px; max-width: 100%; }
+.casos h3.sub { font-size: 15px; margin: 14px 0 4px; }
+.casos .pipeline-vg { margin-top: 14px; }
+.acoes-caso { margin-bottom: 8px; }
+.acoes-caso .linha-form { margin: 0 0 6px; }
+.acoes-caso .erro, .acoes-caso .sucesso { margin-bottom: 8px; }
+.link-caso { color: var(--acento); text-decoration: underline; cursor: pointer; }
+
+@media (max-width: 760px) {
+  .linha-form input.titulo-edit { width: 100%; }
+}
